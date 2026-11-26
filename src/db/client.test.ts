@@ -1,3 +1,4 @@
+import type { EventEmitter } from "node:events";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const readDatabaseUrl = vi.hoisted(() =>
@@ -43,5 +44,16 @@ describe("db client", () => {
     ).db.select;
 
     expect(readDatabaseUrl).toHaveBeenCalledTimes(1);
+  });
+
+  it("reports idle pool errors without crashing the process", async () => {
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
+    const { db } = await import("@/db/client");
+    const pool = (db as unknown as { $client: EventEmitter }).$client;
+
+    expect(() => pool.emit("error", new Error("terminating connection"))).not.toThrow();
+    expect(consoleError).toHaveBeenCalledTimes(1);
+
+    consoleError.mockRestore();
   });
 });

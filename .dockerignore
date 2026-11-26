@@ -1,0 +1,15 @@
+.git
+.github
+.next
+.superpowers
+.env
+.env.*
+!.env.example
+node_modules
+coverage
+dist
+docs
+graphify-out
+*.tsbuildinfo
+Dockerfile
+compose.yaml
