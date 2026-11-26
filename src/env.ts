@@ -22,7 +22,8 @@ const envSchema = z.object({
 export type Env = Readonly<z.infer<typeof envSchema>>;
 
 export function parseEnv(source: Record<string, string | undefined>): Env {
-  const result = envSchema.safeParse(source);
+  const present = Object.fromEntries(Object.entries(source).filter(([, value]) => value !== ""));
+  const result = envSchema.safeParse(present);
   if (!result.success) {
     const names = new Set(result.error.issues.map((issue) => String(issue.path[0])));
     throw new Error(`Missing or invalid environment variables: ${[...names].join(", ")}`);

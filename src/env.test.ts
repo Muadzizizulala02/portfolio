@@ -1,5 +1,5 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { env, parseEnv } from "@/env";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { parseEnv } from "@/env";
 
 const validSource = {
   DATABASE_URL: "postgres://user:pass@localhost:5432/portfolio",
@@ -42,28 +42,38 @@ describe("parseEnv", () => {
     expect(() => parseEnv({ ...validSource, SITE_URL: "not-a-url" })).toThrow(/SITE_URL/);
   });
 
-  it("rejects an empty required variable", () => {
+  it("reports a blank required variable as missing", () => {
     expect(() => parseEnv({ ...validSource, AUTH_SECRET: "" })).toThrow(/AUTH_SECRET/);
+  });
+
+  it("falls back to auto when S3_REGION is blank", () => {
+    expect(parseEnv({ ...validSource, S3_REGION: "" }).S3_REGION).toBe("auto");
   });
 });
 
 describe("env", () => {
+  const loadEnv = async () => (await import("@/env")).env;
+
+  beforeEach(() => {
+    vi.resetModules();
+    for (const key of Object.keys(validSource)) vi.stubEnv(key, undefined);
+    vi.stubEnv("S3_REGION", undefined);
+  });
+
   afterEach(() => {
     vi.unstubAllEnvs();
   });
 
-  it("is frozen and does not read process.env until a property is accessed", () => {
+  it("does not throw on import when variables are missing, only on property access", async () => {
+    const env = await loadEnv();
     expect(Object.isFrozen(env)).toBe(true);
     expect(Object.keys(env)).toContain("DATABASE_URL");
-  });
-
-  it("throws on access when variables are missing", () => {
-    vi.stubEnv("DATABASE_URL", "");
     expect(() => env.DATABASE_URL).toThrow(/DATABASE_URL/);
   });
 
-  it("returns the validated value once the environment is complete", () => {
+  it("returns validated values once the environment is complete", async () => {
     for (const [key, value] of Object.entries(validSource)) vi.stubEnv(key, value);
+    const env = await loadEnv();
     expect(env.OWNER_GITHUB_ID).toBe("12345");
     expect(env.S3_REGION).toBe("auto");
   });
