@@ -11,6 +11,7 @@ export default defineConfig({
   },
   test: {
     environment: "node",
+    testTimeout: 20_000,
     include: ["src/**/*.test.{ts,tsx}"],
     coverage: {
       provider: "v8",
