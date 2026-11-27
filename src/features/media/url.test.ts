@@ -19,6 +19,7 @@ function image(variantWidths: number[]): Media {
     variantWidths,
     alt: "",
     createdAt: new Date(0),
+    finalizedAt: new Date(0),
   };
 }
 
@@ -57,8 +58,9 @@ describe("mediaUrl", () => {
     expect(mediaUrl(pdf, 320, BASE)).toBe(`${BASE}/media/${ID}/original`);
   });
 
-  it("returns the original for an image without variants", () => {
-    expect(mediaUrl(image([]), 320, BASE)).toBe(`${BASE}/media/${ID}/original`);
+  it("never points at an image original", () => {
+    expect(mediaUrl(image([]), 320, BASE)).toBe("");
+    expect(mediaUrl(image([320, 640]), 4000, BASE)).not.toContain("original");
   });
 
   it("ignores a trailing slash on the base url", () => {

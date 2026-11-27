@@ -23,6 +23,7 @@ const finalized: Media = {
   variantWidths: [320, 640],
   alt: "Cover",
   createdAt: new Date(0),
+  finalizedAt: new Date(0),
 };
 
 const fetchMock = vi.fn();

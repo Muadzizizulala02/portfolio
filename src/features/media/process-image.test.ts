@@ -1,6 +1,8 @@
+import { crc32 } from "node:zlib";
 import sharp from "sharp";
 import { describe, expect, it } from "vitest";
-import { processImage } from "./process-image";
+import { MAX_IMAGE_PIXELS, processImage } from "./process-image";
+import { ProcessingError } from "./processing-error";
 
 function solidPng(width: number, height: number): Promise<Buffer> {
   return sharp({ create: { width, height, channels: 3, background: "#336699" } })
@@ -66,5 +68,16 @@ describe("processImage", () => {
 
   it("rejects bytes that are not an image", async () => {
     await expect(processImage(Buffer.from("definitely not an image"))).rejects.toThrow();
+  });
+
+  it("rejects an image over the pixel limit before decoding it", async () => {
+    const png = await solidPng(8, 8);
+    const header = Buffer.from(png);
+    header.writeUInt32BE(20_000, 16);
+    header.writeUInt32BE(20_000, 20);
+    header.writeUInt32BE(crc32(header.subarray(12, 29)), 29);
+    expect(20_000 * 20_000).toBeGreaterThan(MAX_IMAGE_PIXELS);
+    await expect(processImage(header)).rejects.toBeInstanceOf(ProcessingError);
+    await expect(processImage(header)).rejects.toThrow(/megapixel/i);
   });
 });

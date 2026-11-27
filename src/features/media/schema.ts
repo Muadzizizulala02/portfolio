@@ -42,7 +42,7 @@ export function mediaPrefix(mediaId: string): string {
 export const uploadRequestSchema = z
   .object({
     kind: z.enum(["image", "file"]),
-    contentType: z.string().min(1, "Content type is required"),
+    contentType: z.string(),
     bytes: z.number().int("Size must be a whole number of bytes").positive("File is empty"),
   })
   .superRefine((input, ctx) => {
@@ -51,7 +51,7 @@ export const uploadRequestSchema = z
       ctx.addIssue({
         code: "custom",
         path: ["contentType"],
-        message: `Unsupported ${rule.label} type. Allowed types: ${rule.types.join(", ")}`,
+        message: `Unsupported ${rule.label} type. Allowed types: ${rule.types.join(", ")} (max ${rule.maxBytes / BYTES_PER_MB} MB)`,
       });
     }
     if (input.bytes > rule.maxBytes) {

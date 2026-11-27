@@ -40,6 +40,15 @@ describe("s3Storage", () => {
     expect(signed).toContain("content-length");
   });
 
+  it("does not embed a checksum of the empty body in the presigned url", async () => {
+    const url = new URL(
+      await s3Storage(config).createUploadUrl("media/abc/original", "image/png", 5),
+    );
+    const names = [...url.searchParams.keys()].map((name) => name.toLowerCase());
+    expect(names.filter((name) => name.startsWith("x-amz-checksum-"))).toEqual([]);
+    expect(names).not.toContain("x-amz-sdk-checksum-algorithm");
+  });
+
   it("puts an object with its content type", async () => {
     s3Mock.on(PutObjectCommand).resolves({});
     await s3Storage(config).put("media/abc/320.webp", Buffer.from("x"), "image/webp");

@@ -18,6 +18,7 @@ const base: Media = {
   variantWidths: [640, 320],
   alt: "Stored alt",
   createdAt: new Date(0),
+  finalizedAt: new Date(0),
 };
 
 describe("MediaImage", () => {
@@ -45,12 +46,10 @@ describe("MediaImage", () => {
     ).toMatch(/alt="Override".*class="rounded"|class="rounded".*alt="Override"/);
   });
 
-  it("falls back to the original without srcset when there are no variants", () => {
-    const html = renderToStaticMarkup(
-      <MediaImage media={{ ...base, variantWidths: [] }} sizes="100vw" />,
-    );
-    expect(html).not.toContain("srcSet");
-    expect(html).toContain(`/media/${ID}/original`);
+  it("renders nothing when the image has no variants yet", () => {
+    expect(
+      renderToStaticMarkup(<MediaImage media={{ ...base, variantWidths: [] }} sizes="100vw" />),
+    ).toBe("");
   });
 
   it("renders nothing for a non-image", () => {

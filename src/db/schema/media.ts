@@ -13,4 +13,5 @@ export const media = pgTable("media", {
   variantWidths: integer().array().notNull().default([]),
   alt: text().notNull().default(""),
   createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  finalizedAt: timestamp({ withTimezone: true }),
 });

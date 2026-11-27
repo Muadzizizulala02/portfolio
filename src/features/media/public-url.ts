@@ -8,7 +8,8 @@ function pickVariantWidth(variantWidths: readonly number[], wanted?: number): nu
 
 export function publicMediaUrl(media: Media, width: number | undefined, baseUrl: string): string {
   const root = baseUrl.replace(/\/+$/, "");
-  const variant = media.kind === "image" ? pickVariantWidth(media.variantWidths, width) : undefined;
-  const key = variant === undefined ? originalKey(media.id) : variantKey(media.id, variant);
-  return `${root}/${key}`;
+  if (media.kind === "file") return `${root}/${originalKey(media.id)}`;
+  // Image originals are deleted after processing and must never be linked.
+  const variant = pickVariantWidth(media.variantWidths, width);
+  return variant === undefined ? "" : `${root}/${variantKey(media.id, variant)}`;
 }

@@ -33,6 +33,9 @@ export function s3Storage(config: S3Config): ObjectStorage {
     endpoint: config.S3_ENDPOINT,
     region: config.S3_REGION,
     forcePathStyle: true,
+    // Since SDK v3.729 a presigned PutObject embeds the CRC32 of an empty body, which R2 rejects with BadDigest.
+    requestChecksumCalculation: "WHEN_REQUIRED",
+    responseChecksumValidation: "WHEN_REQUIRED",
     credentials: {
       accessKeyId: config.S3_ACCESS_KEY_ID,
       secretAccessKey: config.S3_SECRET_ACCESS_KEY,
@@ -85,7 +88,8 @@ export function s3Storage(config: S3Config): ObjectStorage {
       try {
         const result = await client.send(new GetObjectCommand({ Bucket: bucket, Key: key }));
         if (!result.Body) throw new ObjectNotFoundError(key);
-        return Buffer.from(await result.Body.transformToByteArray());
+        const bytes = await result.Body.transformToByteArray();
+        return Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength);
       } catch (error) {
         if (error instanceof NoSuchKey) throw new ObjectNotFoundError(key);
         throw error;

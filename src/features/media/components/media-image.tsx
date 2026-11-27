@@ -9,7 +9,7 @@ type MediaImageProps = {
 };
 
 export function MediaImage({ media, sizes, alt, className }: MediaImageProps) {
-  if (media.kind !== "image") return null;
+  if (media.kind !== "image" || media.variantWidths.length === 0) return null;
 
   const srcSet = media.variantWidths
     .toSorted((a, b) => a - b)
@@ -21,8 +21,8 @@ export function MediaImage({ media, sizes, alt, className }: MediaImageProps) {
     // eslint-disable-next-line @next/next/no-img-element
     <img
       src={mediaUrl(media)}
-      srcSet={srcSet || undefined}
-      sizes={srcSet ? sizes : undefined}
+      srcSet={srcSet}
+      sizes={sizes}
       alt={alt ?? media.alt}
       width={media.width ?? undefined}
       height={media.height ?? undefined}
