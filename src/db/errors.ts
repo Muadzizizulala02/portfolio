@@ -9,3 +9,7 @@ export function pgErrorCode(err: unknown): string | undefined {
   if (direct !== undefined) return direct;
   return typeof err === "object" && err !== null && "cause" in err ? codeOf(err.cause) : undefined;
 }
+
+export const UNIQUE_VIOLATION = "23505";
+export const FOREIGN_KEY_VIOLATION = "23503";
+export const RESTRICT_VIOLATION = "23001";

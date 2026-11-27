@@ -2,8 +2,7 @@
 
 import { startTransition, useActionState, useCallback, useRef, useState } from "react";
 import { fail, type ActionResult } from "@/lib/action-result";
-
-const GENERIC_ERROR = "Something went wrong. Please try again.";
+import { GENERIC_ERROR } from "@/lib/messages";
 
 type Outcome<I, T> = { result: ActionResult<T>; input: I };
 

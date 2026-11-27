@@ -3,6 +3,7 @@
 import { randomUUID } from "node:crypto";
 import { fail, failFromZod, ok, type ActionResult } from "@/lib/action-result";
 import { requireOwner } from "@/lib/auth/owner";
+import { GENERIC_ERROR } from "@/lib/messages";
 import { getStorage } from "@/lib/storage";
 import type { ObjectStorage } from "@/lib/storage/types";
 import { ProcessingError, processOriginal } from "./finalize";
@@ -16,7 +17,6 @@ import {
   type UploadRequest,
 } from "./schema";
 
-const GENERIC_ERROR = "Something went wrong. Please try again.";
 const ALREADY_FINALIZED_ERROR = "This upload was already finalized";
 
 async function discardUpload(mediaId: string, storage: ObjectStorage): Promise<void> {

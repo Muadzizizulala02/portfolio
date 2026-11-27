@@ -1,9 +1,15 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
-import { pgErrorCode } from "@/db/errors";
+import {
+  FOREIGN_KEY_VIOLATION,
+  RESTRICT_VIOLATION,
+  UNIQUE_VIOLATION,
+  pgErrorCode,
+} from "@/db/errors";
 import { fail, failFromZod, ok, type ActionResult, type FieldErrors } from "@/lib/action-result";
 import { requireOwner } from "@/lib/auth/owner";
+import { GENERIC_ERROR } from "@/lib/messages";
+import { revalidateSite } from "@/lib/revalidate";
 import * as repo from "./repository";
 import {
   categoryInputSchema,
@@ -17,16 +23,8 @@ import {
 } from "./schema";
 import { findSkillFieldErrors } from "./validation";
 
-const GENERIC_ERROR = "Something went wrong. Please try again.";
-const UNIQUE_VIOLATION = "23505";
-const FOREIGN_KEY_VIOLATION = "23503";
-const RESTRICT_VIOLATION = "23001";
 const DUPLICATE_NAME: FieldErrors = { name: ["A category with this name already exists"] };
 const REORDER_MISMATCH = "The list changed. Reload the page and try again.";
-
-function revalidateSite(): void {
-  revalidatePath("/", "layout");
-}
 
 function skillsInCategoryMessage(count: number, name: string): string {
   return `Move or delete the ${count} skill${count === 1 ? "" : "s"} in ${name} first`;

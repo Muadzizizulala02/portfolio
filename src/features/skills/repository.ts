@@ -1,24 +1,14 @@
 import "server-only";
 import { asc, count, eq, sql } from "drizzle-orm";
 import { db } from "@/db/client";
+import { reorderRows } from "@/db/reorder";
 import { skillCategories, skills } from "@/db/schema";
 import type { ParsedSkillInput, Skill, SkillCategory, SkillGroup } from "./schema";
-
-type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 const nextCategoryPosition = sql<number>`(select coalesce(max(${skillCategories.position}), -1) + 1 from ${skillCategories})`;
 
 const nextSkillPosition = (categoryId: string) =>
   sql<number>`(select coalesce(max(${skills.position}), -1) + 1 from ${skills} where ${skills.categoryId} = ${categoryId})`;
-
-function isSameIdSet(current: readonly string[], next: readonly string[]): boolean {
-  const known = new Set(current);
-  return (
-    next.length === current.length &&
-    new Set(next).size === next.length &&
-    next.every((id) => known.has(id))
-  );
-}
 
 export async function listSkillsByCategory(): Promise<SkillGroup[]> {
   const [categories, allSkills] = await Promise.all([
@@ -104,45 +94,10 @@ export async function deleteSkill(id: string): Promise<void> {
   await db.delete(skills).where(eq(skills.id, id));
 }
 
-async function writePositions(
-  tx: Tx,
-  table: typeof skillCategories | typeof skills,
-  ids: readonly string[],
-): Promise<void> {
-  for (const [position, id] of ids.entries()) {
-    await tx.update(table).set({ position }).where(eq(table.id, id));
-  }
-}
-
 export async function reorderCategories(ids: readonly string[]): Promise<boolean> {
-  return db.transaction(async (tx) => {
-    const current = await tx.select({ id: skillCategories.id }).from(skillCategories);
-    if (
-      !isSameIdSet(
-        current.map((row) => row.id),
-        ids,
-      )
-    )
-      return false;
-    await writePositions(tx, skillCategories, ids);
-    return true;
-  });
+  return reorderRows(skillCategories, undefined, ids);
 }
 
 export async function reorderSkills(categoryId: string, ids: readonly string[]): Promise<boolean> {
-  return db.transaction(async (tx) => {
-    const current = await tx
-      .select({ id: skills.id })
-      .from(skills)
-      .where(eq(skills.categoryId, categoryId));
-    if (
-      !isSameIdSet(
-        current.map((row) => row.id),
-        ids,
-      )
-    )
-      return false;
-    await writePositions(tx, skills, ids);
-    return true;
-  });
+  return reorderRows(skills, eq(skills.categoryId, categoryId), ids);
 }

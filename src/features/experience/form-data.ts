@@ -1,19 +1,15 @@
+import { formText } from "@/lib/form-text";
 import type { ExperienceInput } from "./schema";
-
-function text(data: FormData, key: string): string {
-  const value = data.get(key);
-  return typeof value === "string" ? value : "";
-}
 
 export function formDataToExperienceInput(data: FormData): ExperienceInput {
   const isCurrent = data.get("current") !== null;
   return {
-    company: text(data, "company"),
-    companyUrl: text(data, "companyUrl"),
-    logoMediaId: text(data, "logoMediaId") || null,
-    role: text(data, "role"),
-    startDate: text(data, "startDate"),
-    endDate: isCurrent ? null : text(data, "endDate"),
-    description: text(data, "description"),
+    company: formText(data, "company"),
+    companyUrl: formText(data, "companyUrl"),
+    logoMediaId: formText(data, "logoMediaId") || null,
+    role: formText(data, "role"),
+    startDate: formText(data, "startDate"),
+    endDate: isCurrent ? null : formText(data, "endDate"),
+    description: formText(data, "description"),
   };
 }

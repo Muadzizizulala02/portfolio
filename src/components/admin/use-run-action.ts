@@ -2,8 +2,7 @@
 
 import { useCallback, useState, useTransition } from "react";
 import type { ActionResult } from "@/lib/action-result";
-
-const GENERIC_ERROR = "Something went wrong. Please try again.";
+import { GENERIC_ERROR } from "@/lib/messages";
 
 type RunAction = {
   run: (action: () => Promise<ActionResult<unknown>>, onSuccess?: () => void) => void;

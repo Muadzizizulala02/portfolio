@@ -1,9 +1,10 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
-import { pgErrorCode } from "@/db/errors";
+import { FOREIGN_KEY_VIOLATION, pgErrorCode } from "@/db/errors";
 import { fail, failFromZod, ok, type ActionResult } from "@/lib/action-result";
 import { requireOwner } from "@/lib/auth/owner";
+import { GENERIC_ERROR } from "@/lib/messages";
+import { revalidateSite } from "@/lib/revalidate";
 import { findMediaRefError } from "@/features/media/refs";
 import * as repo from "./repository";
 import {
@@ -12,13 +13,6 @@ import {
   experienceUpdateSchema,
   type Experience,
 } from "./schema";
-
-const GENERIC_ERROR = "Something went wrong. Please try again.";
-const FOREIGN_KEY_VIOLATION = "23503";
-
-function revalidateSite(): void {
-  revalidatePath("/", "layout");
-}
 
 function failFromError(error: unknown): ActionResult<never> {
   if (pgErrorCode(error) === FOREIGN_KEY_VIOLATION) {

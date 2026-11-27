@@ -2,8 +2,7 @@
 
 import { useCallback, useRef, useState } from "react";
 import type { ActionResult } from "@/lib/action-result";
-
-const GENERIC_ERROR = "Something went wrong. Please try again.";
+import { GENERIC_ERROR } from "@/lib/messages";
 
 // Returns `items` unchanged unless `order` is a permutation of exactly these ids.
 export function applyOrder<T extends { id: string }>(
