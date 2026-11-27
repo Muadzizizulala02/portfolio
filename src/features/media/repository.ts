@@ -1,5 +1,5 @@
 import "server-only";
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, inArray, isNull } from "drizzle-orm";
 import { db } from "@/db/client";
 import { media } from "@/db/schema";
 import type { Media } from "./schema";
@@ -16,6 +16,15 @@ export async function insertPendingMedia(values: NewMedia): Promise<Media> {
 export async function findMedia(id: string): Promise<Media | undefined> {
   const [row] = await db.select().from(media).where(eq(media.id, id));
   return row;
+}
+
+export async function findMediaById(ids: readonly string[]): Promise<Record<string, Media>> {
+  if (ids.length === 0) return {};
+  const rows = await db
+    .select()
+    .from(media)
+    .where(inArray(media.id, [...new Set(ids)]));
+  return Object.fromEntries(rows.map((row) => [row.id, row]));
 }
 
 export async function completeMedia(id: string, fields: ProcessedFields): Promise<Media> {

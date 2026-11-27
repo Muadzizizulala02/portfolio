@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { profile, socialLinks } from "@/db/schema/profile";
+import { httpsUrlSchema } from "@/lib/https-url";
 
 export type Profile = typeof profile.$inferSelect;
 export type SocialLink = typeof socialLinks.$inferSelect;
@@ -40,13 +41,6 @@ export const EMPTY_PROFILE_VALUES: ProfileFormValues = {
   currentFocus: "",
   contactEmail: "",
 };
-
-const httpsUrlSchema = z
-  .string()
-  .trim()
-  .refine((value) => URL.canParse(value) && new URL(value).protocol === "https:", {
-    message: "Enter a valid https:// URL",
-  });
 
 export const socialLinkInputSchema = z.object({
   platform: z
