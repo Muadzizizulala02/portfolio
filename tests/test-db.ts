@@ -14,11 +14,14 @@ import { getTableName, is, sql } from "drizzle-orm";
 import { drizzle, type PgliteDatabase } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
 import { PgTable } from "drizzle-orm/pg-core";
+import { beforeAll } from "vitest";
 import type { AppDb } from "@/db/client";
 import { drizzleConfig } from "@/db/config";
 import * as schema from "@/db/schema";
 
 type TestDb = PgliteDatabase<typeof schema>;
+
+const SETUP_TIMEOUT_MS = 30_000;
 
 const migrationsFolder = fileURLToPath(new URL("../drizzle", import.meta.url));
 
@@ -37,6 +40,9 @@ function getTestDb(): Promise<TestDb> {
   })();
   return instance;
 }
+
+// Migrating a fresh PGlite can take well over a test's 5s default, so it runs in a hook with its own budget.
+beforeAll(getTestDb, SETUP_TIMEOUT_MS);
 
 export async function withTestDb(fn: (db: AppDb) => Promise<void>): Promise<void> {
   const db = await getTestDb();

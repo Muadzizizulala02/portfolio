@@ -36,19 +36,14 @@ async function codeOf(operation: Promise<unknown>): Promise<string | undefined> 
 }
 
 describe("database schema", () => {
-  // The first withTestDb call in a file migrates a fresh PGlite, which can exceed 5s under coverage.
-  it(
-    "rejects a second profile row",
-    () =>
-      withTestDb(async (db) => {
-        await db.insert(profile).values({ id: 1, ...profileRow });
+  it("rejects a second profile row", () =>
+    withTestDb(async (db) => {
+      await db.insert(profile).values({ id: 1, ...profileRow });
 
-        expect(await codeOf(db.insert(profile).values({ id: 2, ...profileRow }))).toBe(
-          CHECK_VIOLATION,
-        );
-      }),
-    20_000,
-  );
+      expect(await codeOf(db.insert(profile).values({ id: 2, ...profileRow }))).toBe(
+        CHECK_VIOLATION,
+      );
+    }));
 
   it("rejects duplicate project slugs", () =>
     withTestDb(async (db) => {

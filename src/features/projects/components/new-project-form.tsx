@@ -9,7 +9,8 @@ import { useActionSubmit } from "@/components/admin/use-action-submit";
 import { useOnSaved } from "@/components/admin/use-on-saved";
 import { formText } from "@/lib/form-text";
 import { createProject } from "../actions";
-import { MAX_TITLE_LENGTH, SLUG_FORMAT_MESSAGE } from "../schema";
+import { SLUG_FORMAT_MESSAGE } from "@/lib/slug-field";
+import { MAX_TITLE_LENGTH } from "../schema";
 
 type NewProjectInput = { title: string; slug: string };
 

@@ -3,7 +3,7 @@ import type { projects } from "@/db/schema/projects";
 import type { Media } from "@/features/media/schema";
 import type { Skill } from "@/features/skills/schema";
 import { optionalHttpsUrlSchema } from "@/lib/https-url";
-import { isValidSlug, slugify } from "@/lib/slug";
+import { withResolvedSlug } from "@/lib/slug-field";
 import { parseGithubRepo } from "./github-repo";
 import { toEmbedUrl } from "./video-embed";
 
@@ -45,7 +45,6 @@ export const MAX_SKILLS = 20;
 export const MAX_SCREENSHOTS = 12;
 export const MAX_CAPTION_LENGTH = 200;
 
-export const SLUG_FORMAT_MESSAGE = "Enter a slug using a–z, 0–9 and hyphens";
 const GITHUB_MESSAGE = "Use owner/name or a github.com link";
 const VIDEO_MESSAGE = "Use a YouTube, Vimeo or Loom link";
 
@@ -126,16 +125,6 @@ const sharedShape = {
   skillIds: skillIdsField,
   screenshots: screenshotsField,
 };
-
-function withResolvedSlug<S extends z.ZodType<{ title: string; slug: string | null }>>(schema: S) {
-  return schema
-    .superRefine((value, ctx) => {
-      if (!isValidSlug(value.slug ?? slugify(value.title))) {
-        ctx.addIssue({ code: "custom", message: SLUG_FORMAT_MESSAGE, path: ["slug"] });
-      }
-    })
-    .transform((value) => ({ ...value, slug: value.slug ?? slugify(value.title) }));
-}
 
 const publishableShape = { ...sharedShape, tagline: requiredText(MAX_TAGLINE_LENGTH, "Tagline") };
 // A draft can start with only a title, so the tagline may be empty until it is published.
