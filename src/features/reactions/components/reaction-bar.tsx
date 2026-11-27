@@ -65,7 +65,14 @@ export function ReactionBar({ slug, initial }: { slug: string; initial: Reaction
   const [summary, setSummary] = useState(initial);
   const [busy, setBusy] = useState<readonly Emoji[]>([]);
   const [message, setMessage] = useState("");
+  const latest = useRef(initial);
   const inFlight = useRef(new Set<Emoji>());
+  const toggled = useRef(new Set<Emoji>());
+
+  const commit = (update: (current: ReactionSummary) => ReactionSummary) => {
+    latest.current = update(latest.current);
+    setSummary(latest.current);
+  };
 
   const markBusy = (emoji: Emoji, isBusy: boolean) => {
     if (isBusy) inFlight.current.add(emoji);
@@ -79,9 +86,9 @@ export function ReactionBar({ slug, initial }: { slug: string; initial: Reaction
       .then(async (response) => (response.ok ? readSummary(response) : null))
       .then((fresh) => {
         if (!fresh) return;
-        const settled = EMOJI_KEYS.filter((emoji) => !inFlight.current.has(emoji));
-        setSummary((current) =>
-          settled.reduce((next, emoji) => mergeEmoji(next, fresh, emoji), current),
+        const untouched = EMOJI_KEYS.filter((emoji) => !toggled.current.has(emoji));
+        commit((current) =>
+          untouched.reduce((next, emoji) => mergeEmoji(next, fresh, emoji), current),
         );
       })
       .catch(() => undefined);
@@ -90,16 +97,17 @@ export function ReactionBar({ slug, initial }: { slug: string; initial: Reaction
 
   const toggle = async (emoji: Emoji) => {
     if (inFlight.current.has(emoji)) return;
-    const active = !summary.mine.includes(emoji);
+    const active = !latest.current.mine.includes(emoji);
+    toggled.current.add(emoji);
     markBusy(emoji, true);
     setMessage("");
-    setSummary((current) => applyReaction(current, emoji, active));
+    commit((current) => applyReaction(current, emoji, active));
 
     const outcome = await sendReaction(url, emoji, active);
     if ("summary" in outcome) {
-      setSummary((current) => mergeEmoji(current, outcome.summary, emoji));
+      commit((current) => mergeEmoji(current, outcome.summary, emoji));
     } else {
-      setSummary((current) => applyReaction(current, emoji, !active));
+      commit((current) => applyReaction(current, emoji, !active));
       setMessage(outcome.message);
     }
     markBusy(emoji, false);

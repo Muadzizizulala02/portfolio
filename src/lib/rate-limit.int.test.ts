@@ -89,6 +89,72 @@ describe("hitRateLimit", () => {
       expect(await db.select().from(rateLimits).where(eq(rateLimits.key, "b"))).toHaveLength(1);
     }));
 
+  it("sweeps other keys' stale windows when the decider says so", () =>
+    withTestDb(async (db) => {
+      vi.useFakeTimers({ toFake: ["Date"] });
+      vi.setSystemTime(START);
+      await hitTimes("a", 1);
+      await hitTimes("b", 1);
+
+      vi.setSystemTime(new Date("2026-01-01T00:02:30.000Z"));
+      await hitRateLimit("c", 30, WINDOW_SECONDS, { shouldSweep: () => true });
+
+      expect((await db.select().from(rateLimits)).map((row) => row.key)).toEqual(["c"]);
+    }));
+
+  it("leaves other keys alone when the decider declines", () =>
+    withTestDb(async (db) => {
+      vi.useFakeTimers({ toFake: ["Date"] });
+      vi.setSystemTime(START);
+      await hitTimes("a", 1);
+
+      vi.setSystemTime(new Date("2026-01-01T00:02:30.000Z"));
+      await hitRateLimit("c", 30, WINDOW_SECONDS, { shouldSweep: () => false });
+
+      expect(await db.select().from(rateLimits)).toHaveLength(2);
+    }));
+
+  it("keeps other keys' current-window rows when sweeping", () =>
+    withTestDb(async (db) => {
+      vi.useFakeTimers({ toFake: ["Date"] });
+      vi.setSystemTime(START);
+      await hitTimes("a", 1);
+
+      await hitRateLimit("c", 30, WINDOW_SECONDS, { shouldSweep: () => true });
+
+      expect(await db.select().from(rateLimits)).toHaveLength(2);
+    }));
+
+  it("sweeps on roughly one call in fifty by default", () =>
+    withTestDb(async (db) => {
+      vi.useFakeTimers({ toFake: ["Date"] });
+      vi.setSystemTime(START);
+      await hitTimes("a", 1);
+      vi.setSystemTime(new Date("2026-01-01T00:02:30.000Z"));
+      const random = vi.spyOn(Math, "random");
+
+      random.mockReturnValue(0.5);
+      await hitRateLimit("c", 30, WINDOW_SECONDS);
+      expect(await db.select().from(rateLimits)).toHaveLength(2);
+
+      random.mockReturnValue(0.01);
+      await hitRateLimit("c", 30, WINDOW_SECONDS);
+      expect(await db.select().from(rateLimits)).toHaveLength(1);
+    }));
+
+  it("still answers when the global sweep fails", () =>
+    withTestDb(async (db) => {
+      const logged = vi.spyOn(console, "error").mockImplementation(() => undefined);
+      vi.spyOn(db, "delete").mockImplementation(() => {
+        throw new Error("sweep failed");
+      });
+
+      expect(
+        await hitRateLimit("k", 30, WINDOW_SECONDS, { shouldSweep: () => true }),
+      ).toMatchObject({ allowed: true });
+      expect(logged).toHaveBeenCalled();
+    }));
+
   it("still answers when the cleanup delete fails", () =>
     withTestDb(async (db) => {
       const logged = vi.spyOn(console, "error").mockImplementation(() => undefined);

@@ -235,4 +235,47 @@ describe("ReactionBar", () => {
       "React with celebration, 1 reaction",
     );
   });
+
+  it("does not let a late mount refresh overwrite an emoji the visitor has toggled", async () => {
+    const refresh = deferred<Response>();
+    fetchMock.mockImplementationOnce(() => refresh.promise);
+    render(<ReactionBar slug="hello" initial={initial} />);
+    fetchMock.mockImplementationOnce(async () =>
+      summaryResponse({
+        counts: { thumbsup: 0, heart: 2, fire: 9, tada: 0, thinking: 1 },
+        mine: ["heart", "fire"],
+      }),
+    );
+    await click(/fire/);
+
+    await act(async () => {
+      refresh.resolve(
+        summaryResponse({
+          counts: { thumbsup: 5, heart: 2, fire: 3, tada: 0, thinking: 1 },
+          mine: ["heart"],
+        }),
+      );
+    });
+
+    expect(button(/fire/).getAttribute("aria-label")).toBe("React with fire, 9 reactions");
+    expect(button(/fire/).getAttribute("aria-pressed")).toBe("true");
+    expect(button(/thumbs up/).getAttribute("aria-label")).toBe(
+      "React with thumbs up, 5 reactions",
+    );
+  });
+
+  it("decides add or withdraw from the latest state, not the last render", async () => {
+    await renderBar();
+    fetchMock.mockImplementationOnce(async () =>
+      summaryResponse({ counts: { ...initial.counts, fire: 4 }, mine: ["heart", "fire"] }),
+    );
+
+    await act(async () => {
+      fireEvent.click(button(/fire/));
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      fireEvent.click(button(/fire/));
+    });
+
+    expect(postCalls().map(([, init]) => JSON.parse(init.body).active)).toEqual([true, false]);
+  });
 });

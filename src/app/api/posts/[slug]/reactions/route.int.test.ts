@@ -164,7 +164,6 @@ describe("POST /api/posts/:slug/reactions", () => {
     ["a non-object body", [1, 2]],
     ["invalid JSON", "{not json"],
     ["an empty body", ""],
-    ["an oversized body", { emoji: "heart", active: true, pad: "x".repeat(5000) }],
   ])("rejects %s with 400 and no row", (_label, body) =>
     withTestDb(async (db) => {
       await publish("hello");
@@ -177,7 +176,135 @@ describe("POST /api/posts/:slug/reactions", () => {
     }),
   );
 
+  function streamRequest(
+    body: ReadableStream<Uint8Array>,
+    extraHeaders: Record<string, string> = {},
+  ): NextRequest {
+    const init = {
+      method: "POST",
+      headers: { origin: ORIGIN, cookie: `vid=${VID}`, ...extraHeaders },
+      body,
+      duplex: "half",
+    };
+    return new NextRequest(
+      `${ORIGIN}/api/posts/hello/reactions`,
+      init as ConstructorParameters<typeof NextRequest>[1],
+    );
+  }
+
+  describe("body size", () => {
+    const validBody = JSON.stringify({ emoji: "heart", active: true });
+
+    function streamed(
+      chunks: number,
+      chunkBytes: number,
+      onPull: () => void,
+      headers: Record<string, string> = {},
+    ): NextRequest {
+      let sent = 0;
+      const stream = new ReadableStream<Uint8Array>(
+        {
+          pull(controller) {
+            onPull();
+            sent += 1;
+            controller.enqueue(new Uint8Array(chunkBytes).fill(0x20));
+            if (sent >= chunks) controller.close();
+          },
+        },
+        { highWaterMark: 0 },
+      );
+      return streamRequest(stream, { "x-forwarded-for": "198.51.100.7", ...headers });
+    }
+
+    it("rejects an oversized Content-Length with 413 before reading the body", () =>
+      withTestDb(async (db) => {
+        await publish("hello");
+        let pulls = 0;
+        const request = streamed(1, 10, () => (pulls += 1), { "content-length": "5000" });
+
+        const response = await POST(request, contextFor("hello"));
+
+        expect(response.status).toBe(413);
+        expect(await bodyOf(response)).toEqual(failWith("Request too large"));
+        expect(pulls).toBe(0);
+        expect(await db.select().from(reactions)).toHaveLength(0);
+      }));
+
+    it("rejects an oversized streamed body with 413 and stops reading it", () =>
+      withTestDb(async (db) => {
+        await publish("hello");
+        let pulls = 0;
+
+        const response = await POST(
+          streamed(1000, 512, () => (pulls += 1)),
+          contextFor("hello"),
+        );
+
+        expect(response.status).toBe(413);
+        expect(pulls).toBeLessThan(10);
+        expect(await db.select().from(reactions)).toHaveLength(0);
+      }));
+
+    it("accepts a small streamed body", () =>
+      withTestDb(async (db) => {
+        await publish("hello");
+        const request = streamRequest(new Blob([validBody]).stream());
+
+        expect((await POST(request, contextFor("hello"))).status).toBe(200);
+        expect(await db.select().from(reactions)).toHaveLength(1);
+      }));
+
+    it("ignores a garbage Content-Length and still bounds the stream", () =>
+      withTestDb(async () => {
+        await publish("hello");
+        const request = streamed(1000, 512, () => undefined, { "content-length": "abc" });
+
+        expect((await POST(request, contextFor("hello"))).status).toBe(413);
+      }));
+
+    it("counts bytes, not characters", () =>
+      withTestDb(async () => {
+        await publish("hello");
+        const body = JSON.stringify({ emoji: "heart", active: true, pad: "�".repeat(600) });
+
+        expect((await send({ body })).status).toBe(413);
+      }));
+  });
+
+  describe("slug parameter", () => {
+    it.each(["Bad_Slug", "a".repeat(201), "a--b", "-a", "../x", "a b"])(
+      "returns 404 for %j without querying posts",
+      (slug) =>
+        withTestDb(async (db) => {
+          const select = vi.spyOn(db, "select");
+
+          expect((await send({ slug })).status).toBe(404);
+          expect((await fetchSummary(slug)).status).toBe(404);
+          expect(select).not.toHaveBeenCalled();
+        }),
+    );
+  });
+
   describe("rate limiting", () => {
+    it("buckets IPv6 clients by /64 so rotating addresses does not help", () =>
+      withTestDb(async () => {
+        await publish("hello");
+        for (let i = 0; i < 30; i += 1) {
+          expect((await send({ ip: `2001:db8:1:2::${i + 1}` })).status).toBe(200);
+        }
+
+        expect((await send({ ip: "2001:db8:1:2:ffff::1" })).status).toBe(429);
+        expect((await send({ ip: "2001:db8:1:3::1" })).status).toBe(200);
+      }));
+
+    it("treats an IPv4-mapped IPv6 address as the same client as its IPv4", () =>
+      withTestDb(async () => {
+        await publish("hello");
+        for (let i = 0; i < 30; i += 1) await send({ ip: "198.51.100.9" });
+
+        expect((await send({ ip: "::ffff:198.51.100.9" })).status).toBe(429);
+      }));
+
     it("the 31st request in a window returns 429 with Retry-After", () =>
       withTestDb(async () => {
         await publish("hello");
