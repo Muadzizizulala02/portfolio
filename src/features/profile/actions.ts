@@ -2,9 +2,9 @@
 
 import { revalidatePath } from "next/cache";
 import { pgErrorCode } from "@/db/errors";
-import { fail, failFromZod, ok, type ActionResult } from "@/lib/action-result";
+import { fail, failFromZod, ok, type ActionResult, type FieldErrors } from "@/lib/action-result";
 import { requireOwner } from "@/lib/auth/owner";
-import { searchIcons, type IconSummary } from "@/lib/icons";
+import { iconSvgPath, searchIcons, type IconSummary } from "@/lib/icons";
 import { findProfileMediaErrors, saveSocialLinks, upsertProfile } from "./repository";
 import {
   profileInputSchema,
@@ -12,6 +12,7 @@ import {
   socialLinksPayloadSchema,
   type Profile,
   type SocialLink,
+  type SocialLinkInput,
 } from "./schema";
 
 const GENERIC_ERROR = "Something went wrong. Please try again.";
@@ -20,6 +21,16 @@ const ICON_RESULT_LIMIT = 20;
 
 function revalidateSite(): void {
   revalidatePath("/", "layout");
+}
+
+function unknownPlatformErrors(links: readonly SocialLinkInput[]): FieldErrors {
+  const errors: FieldErrors = {};
+  links.forEach(({ platform }, index) => {
+    if (iconSvgPath(platform) === null) {
+      errors[`links.${index}.platform`] = ["Choose a platform from the icon search"];
+    }
+  });
+  return errors;
 }
 
 export async function updateProfile(input: unknown): Promise<ActionResult<Profile>> {
@@ -47,6 +58,10 @@ export async function updateSocialLinks(links: unknown): Promise<ActionResult<So
   await requireOwner();
   const parsed = socialLinksPayloadSchema.safeParse({ links });
   if (!parsed.success) return failFromZod(parsed.error);
+  const platformErrors = unknownPlatformErrors(parsed.data.links);
+  if (Object.keys(platformErrors).length > 0) {
+    return fail("Check the highlighted fields", platformErrors);
+  }
 
   try {
     const saved = await saveSocialLinks(parsed.data.links);

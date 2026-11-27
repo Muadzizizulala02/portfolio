@@ -139,4 +139,39 @@ describe("ProfileForm", () => {
       expect.objectContaining({ avatarMediaId: null, resumeMediaId: null }),
     );
   });
+  it("clears the saved message as soon as the owner edits again", async () => {
+    renderForm();
+    await submit();
+    await waitFor(() => expect(screen.getByText("Profile saved.")).toBeTruthy());
+
+    fireEvent.change(screen.getByLabelText("Headline"), { target: { value: "Changed" } });
+    expect(screen.queryByText("Profile saved.")).toBeNull();
+  });
+
+  it("clears the saved message after a media change", async () => {
+    renderForm();
+    await submit();
+    await waitFor(() => expect(screen.getByText("Profile saved.")).toBeTruthy());
+
+    fireEvent.click(screen.getByRole("button", { name: "Upload avatar" }));
+    expect(screen.queryByText("Profile saved.")).toBeNull();
+  });
+
+  it("ignores a second submit while a save is pending", async () => {
+    updateProfile.mockReturnValue(new Promise(() => undefined));
+    renderForm();
+    const form = screen.getByRole("button", { name: "Save profile" }).closest("form")!;
+
+    await act(async () => {
+      fireEvent.submit(form);
+      fireEvent.submit(form);
+    });
+
+    expect(updateProfile).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not require a bio", () => {
+    renderForm({ initial: { ...initial, bio: "" } });
+    expect(screen.getByLabelText<HTMLTextAreaElement>("Bio").required).toBe(false);
+  });
 });

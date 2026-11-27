@@ -43,9 +43,13 @@ describe("profileInputSchema", () => {
     expect(issuePaths(result)).toEqual(["contactEmail"]);
   });
 
-  it("trims and requires name, headline and bio", () => {
-    const result = profileInputSchema.safeParse({ ...valid, name: "  ", headline: "", bio: "" });
-    expect(issuePaths(result).sort()).toEqual(["bio", "headline", "name"]);
+  it("trims and requires name and headline", () => {
+    const result = profileInputSchema.safeParse({ ...valid, name: "  ", headline: "" });
+    expect(issuePaths(result).sort()).toEqual(["headline", "name"]);
+  });
+
+  it("allows an empty bio", () => {
+    expect(profileInputSchema.parse({ ...valid, bio: "   " }).bio).toBe("");
   });
 
   it("enforces length limits", () => {

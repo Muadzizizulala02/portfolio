@@ -1,115 +1,50 @@
 "use client";
 
-import { useRef, useState, type FormEvent } from "react";
+import type { FormEvent } from "react";
 import { ErrorSummary } from "@/components/admin/error-summary";
-import { FormField } from "@/components/admin/form-field";
 import { SortableList } from "@/components/admin/sortable-list";
 import { useActionSubmit } from "@/components/admin/use-action-submit";
-import type { IconSummary } from "@/lib/icons";
 import { updateSocialLinks } from "../actions";
-import { MAX_SOCIAL_LINKS, type SocialLink, type SocialLinkInput } from "../schema";
-import { IconPicker } from "./icon-picker";
+import { MAX_SOCIAL_LINKS, type SocialLink } from "../schema";
+import {
+  errorLabels,
+  remapRowErrors,
+  rowName,
+  toSocialLinkInputs,
+  useLinkRows,
+  type Row,
+} from "../social-link-rows";
+import { LinkRow } from "./link-row";
 
-type Row = { id: string; platform: string; label: string; url: string };
-type RowPatch = Partial<Omit<Row, "id">>;
+const saveRows = (rows: readonly Row[]) => updateSocialLinks(toSocialLinkInputs(rows));
 
-const inputClass = "rounded border p-2";
+type LinkActionsProps = { canAdd: boolean; pending: boolean; onAdd: () => void };
 
-function rowName(row: Row, index: number): string {
-  return row.label || `link ${index + 1}`;
-}
-
-function errorLabels(rows: readonly Row[]): Record<string, string> {
-  const labels: Record<string, string> = { links: "Links" };
-  rows.forEach((_row, index) => {
-    labels[`links.${index}.platform`] = `Link ${index + 1} platform`;
-    labels[`links.${index}.label`] = `Link ${index + 1} label`;
-    labels[`links.${index}.url`] = `Link ${index + 1} URL`;
-  });
-  return labels;
-}
-
-type LinkRowProps = {
-  row: Row;
-  index: number;
-  errors: Readonly<Record<string, string[]>>;
-  onPatch: (patch: RowPatch) => void;
-  onRemove: () => void;
-};
-
-function LinkRow({ row, index, errors, onPatch, onRemove }: LinkRowProps) {
-  const at = (field: string) => errors[`links.${index}.${field}`];
-
-  function pick(slug: string, icon: IconSummary): void {
-    onPatch({ platform: slug, label: row.label || icon.title });
-  }
-
+function LinkActions({ canAdd, pending, onAdd }: LinkActionsProps) {
   return (
-    <div className="flex flex-col gap-2 rounded border p-3">
-      <IconPicker name={`links.${index}.platform`} value={row.platform} onChange={pick} />
-      {at("platform")?.map((message) => (
-        <p key={message} className="text-sm text-red-700">
-          {message}
-        </p>
-      ))}
-      <FormField name={`links.${index}.label`} label="Label" errors={at("label")}>
-        {(control) => (
-          <input
-            {...control}
-            value={row.label}
-            maxLength={50}
-            className={inputClass}
-            onChange={(event) => onPatch({ label: event.target.value })}
-          />
-        )}
-      </FormField>
-      <FormField name={`links.${index}.url`} label="URL" errors={at("url")}>
-        {(control) => (
-          <input
-            {...control}
-            type="url"
-            value={row.url}
-            className={inputClass}
-            onChange={(event) => onPatch({ url: event.target.value })}
-          />
-        )}
-      </FormField>
-      <button
-        type="button"
-        className="self-start rounded border px-2 py-1"
-        aria-label={`Remove ${rowName(row, index)}`}
-        onClick={onRemove}
-      >
-        Remove
+    <div className="flex gap-3">
+      <button type="button" className="rounded border px-4 py-2" disabled={!canAdd} onClick={onAdd}>
+        Add link
+      </button>
+      <button type="submit" disabled={pending} className="rounded border px-4 py-2">
+        Save links
       </button>
     </div>
   );
 }
 
 export function SocialLinksEditor({ initialLinks }: { initialLinks: readonly SocialLink[] }) {
-  const { state, pending, submit } = useActionSubmit<SocialLinkInput[], SocialLink[]>(
-    updateSocialLinks,
-  );
-  const [rows, setRows] = useState<Row[]>(() =>
-    initialLinks.map(({ id, platform, label, url }) => ({ id, platform, label, url })),
-  );
-  const nextKey = useRef(0);
+  const { state, submitted, pending, submit, saved, markEdited } = useActionSubmit<
+    readonly Row[],
+    SocialLink[]
+  >(saveRows);
+  const { rows, patch, remove, add, replace } = useLinkRows(initialLinks, markEdited);
   const failure = state && !state.success ? state : null;
-  const errors = failure?.fieldErrors ?? {};
-
-  function patchRow(id: string, patch: RowPatch): void {
-    setRows((current) => current.map((row) => (row.id === id ? { ...row, ...patch } : row)));
-  }
-
-  function addRow(): void {
-    nextKey.current += 1;
-    const row: Row = { id: `new-${nextKey.current}`, platform: "", label: "", url: "" };
-    setRows((current) => [...current, row]);
-  }
+  const errors = remapRowErrors(failure?.fieldErrors ?? {}, submitted ?? [], rows);
 
   function handleSubmit(event: FormEvent<HTMLFormElement>): void {
     event.preventDefault();
-    submit(rows.map(({ platform, label, url }) => ({ platform, label, url })));
+    submit(rows);
   }
 
   return (
@@ -120,31 +55,19 @@ export function SocialLinksEditor({ initialLinks }: { initialLinks: readonly Soc
         label="Social links"
         items={rows}
         itemLabel={rowName}
-        onReorder={setRows}
+        onReorder={replace}
         renderItem={(row, index) => (
           <LinkRow
             row={row}
             index={index}
             errors={errors}
-            onPatch={(patch) => patchRow(row.id, patch)}
-            onRemove={() => setRows((current) => current.filter((item) => item.id !== row.id))}
+            onPatch={(changes) => patch(row.id, changes)}
+            onRemove={() => remove(row.id)}
           />
         )}
       />
-      <div className="flex gap-3">
-        <button
-          type="button"
-          className="rounded border px-4 py-2"
-          disabled={rows.length >= MAX_SOCIAL_LINKS}
-          onClick={addRow}
-        >
-          Add link
-        </button>
-        <button type="submit" disabled={pending} className="rounded border px-4 py-2">
-          Save links
-        </button>
-      </div>
-      <p role="status">{state?.success ? "Links saved." : ""}</p>
+      <LinkActions canAdd={rows.length < MAX_SOCIAL_LINKS} pending={pending} onAdd={add} />
+      <p role="status">{saved ? "Links saved." : ""}</p>
     </form>
   );
 }

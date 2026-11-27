@@ -138,6 +138,17 @@ describe("profile actions", () => {
         expect((await counts(db)).links).toBe(1);
       }));
 
+    it("rejects a platform that is not a Simple Icons slug, keyed by row", () =>
+      withTestDb(async (db) => {
+        const result = await updateSocialLinks([link, { ...link, platform: "not-a-real-icon" }]);
+        expect(result.success).toBe(false);
+        if (!result.success) {
+          expect(Object.keys(result.fieldErrors ?? {})).toEqual(["links.1.platform"]);
+        }
+        expect((await counts(db)).links).toBe(0);
+        expect(revalidatePath).not.toHaveBeenCalled();
+      }));
+
     it("rejects input that is not an array", () =>
       withTestDb(async () => {
         const result = await updateSocialLinks("nope" as never);

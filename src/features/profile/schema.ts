@@ -19,11 +19,7 @@ export const profileInputSchema = z.object({
     .trim()
     .min(1, "Headline is required")
     .max(160, "Headline is limited to 160 characters"),
-  bio: z
-    .string()
-    .trim()
-    .min(1, "Bio is required")
-    .max(10_000, "Bio is limited to 10,000 characters"),
+  bio: z.string().trim().max(10_000, "Bio is limited to 10,000 characters"),
   currentFocus: z.string().trim().max(2_000, "Current focus is limited to 2,000 characters"),
   contactEmail: z.email("Enter a valid email address"),
   avatarMediaId: mediaIdSchema,

@@ -4,9 +4,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { SocialLink } from "../schema";
 
 const updateSocialLinks = vi.hoisted(() => vi.fn());
+const searchIconsAction = vi.hoisted(() => vi.fn());
 
-vi.mock("../actions", () => ({ updateSocialLinks }));
-vi.mock("./icon-picker", () => ({
+vi.mock("../actions", () => ({ updateSocialLinks, searchIconsAction }));
+vi.mock("@/components/admin/icon-picker", () => ({
   IconPicker: ({
     value,
     onChange,
@@ -129,5 +130,73 @@ describe("SocialLinksEditor", () => {
     const many = Array.from({ length: 20 }, (_, i) => link(String(i), `Site${i}`));
     render(<SocialLinksEditor initialLinks={many} />);
     expect((screen.getByRole("button", { name: "Add link" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+  describe("row errors after the rows change", () => {
+    const failOnSecondUrl = () =>
+      updateSocialLinks.mockResolvedValue({
+        success: false,
+        error: "Enter a valid https:// URL",
+        fieldErrors: { "links.1.url": ["Enter a valid https:// URL"] },
+      });
+
+    async function renderFailed() {
+      failOnSecondUrl();
+      render(<SocialLinksEditor initialLinks={initialLinks} />);
+      await save();
+      await screen.findByRole("alert");
+    }
+
+    it("moves the error with its row when the row is reordered", async () => {
+      await renderFailed();
+      fireEvent.click(screen.getByRole("button", { name: "Move Bluesky up" }));
+
+      const urls = screen.getAllByLabelText("URL");
+      expect(urls[0]!.getAttribute("aria-invalid")).toBe("true");
+      expect(urls[1]!.getAttribute("aria-invalid")).toBeNull();
+      const alert = screen.getByRole("alert");
+      expect(alert.textContent).toContain("Link 1 URL: Enter a valid https:// URL");
+      expect(alert.textContent).not.toContain("Link 2 URL");
+      const rows = screen.getByRole("list", { name: "Social links" }).children;
+      expect(within(rows[1] as HTMLElement).queryByText("Enter a valid https:// URL")).toBeNull();
+    });
+
+    it("keeps the error on the right row when an earlier row is removed", async () => {
+      await renderFailed();
+      fireEvent.click(screen.getByRole("button", { name: "Remove GitHub" }));
+
+      const url = screen.getByLabelText("URL");
+      expect(url.getAttribute("aria-invalid")).toBe("true");
+      expect(screen.getByRole("alert").textContent).toContain("Link 1 URL");
+    });
+
+    it("drops the error when its row is removed", async () => {
+      await renderFailed();
+      fireEvent.click(screen.getByRole("button", { name: "Remove Bluesky" }));
+
+      expect(screen.getByLabelText("URL").getAttribute("aria-invalid")).toBeNull();
+      expect(screen.getByRole("alert").textContent).not.toContain("Link");
+    });
+  });
+
+  it("clears the saved message as soon as the owner edits again", async () => {
+    render(<SocialLinksEditor initialLinks={initialLinks} />);
+    await save();
+    await waitFor(() => expect(screen.getByText("Links saved.")).toBeTruthy());
+
+    fireEvent.change(screen.getAllByLabelText("Label")[0]!, { target: { value: "Gh" } });
+    expect(screen.queryByText("Links saved.")).toBeNull();
+  });
+
+  it("ignores a second submit while a save is pending", async () => {
+    updateSocialLinks.mockReturnValue(new Promise(() => undefined));
+    render(<SocialLinksEditor initialLinks={initialLinks} />);
+    const form = screen.getByRole("button", { name: "Save links" }).closest("form")!;
+
+    await act(async () => {
+      fireEvent.submit(form);
+      fireEvent.submit(form);
+    });
+
+    expect(updateSocialLinks).toHaveBeenCalledTimes(1);
   });
 });

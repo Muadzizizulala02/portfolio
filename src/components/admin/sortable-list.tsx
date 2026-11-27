@@ -17,6 +17,48 @@ function defaultItemLabel(_item: unknown, index: number): string {
   return `item ${index + 1}`;
 }
 
+type MoveButtonProps = {
+  direction: "up" | "down";
+  name: string;
+  unavailable: boolean;
+  onMove: () => void;
+};
+
+// aria-disabled instead of disabled so keyboard focus stays on the button at the list ends.
+function MoveButton({ direction, name, unavailable, onMove }: MoveButtonProps) {
+  return (
+    <button
+      type="button"
+      className={buttonClass}
+      aria-label={`Move ${name} ${direction}`}
+      aria-disabled={unavailable}
+      onClick={onMove}
+    >
+      {direction === "up" ? "↑" : "↓"}
+    </button>
+  );
+}
+
+type SortableItemProps = {
+  name: string;
+  isFirst: boolean;
+  isLast: boolean;
+  onMove: (offset: -1 | 1) => void;
+  children: ReactNode;
+};
+
+function SortableItem({ name, isFirst, isLast, onMove, children }: SortableItemProps) {
+  return (
+    <li className="flex items-start gap-3">
+      <div className="min-w-0 flex-1">{children}</div>
+      <div className="flex gap-1">
+        <MoveButton direction="up" name={name} unavailable={isFirst} onMove={() => onMove(-1)} />
+        <MoveButton direction="down" name={name} unavailable={isLast} onMove={() => onMove(1)} />
+      </div>
+    </li>
+  );
+}
+
 export function SortableList<T extends { id: string }>({
   items,
   renderItem,
@@ -37,34 +79,17 @@ export function SortableList<T extends { id: string }>({
   return (
     <>
       <ul aria-label={label} className="flex flex-col gap-3">
-        {items.map((item, index) => {
-          const name = itemLabel(item, index);
-          return (
-            <li key={item.id} className="flex items-start gap-3">
-              <div className="min-w-0 flex-1">{renderItem(item, index)}</div>
-              <div className="flex gap-1">
-                <button
-                  type="button"
-                  className={buttonClass}
-                  aria-label={`Move ${name} up`}
-                  aria-disabled={index === 0}
-                  onClick={() => move(index, -1)}
-                >
-                  ↑
-                </button>
-                <button
-                  type="button"
-                  className={buttonClass}
-                  aria-label={`Move ${name} down`}
-                  aria-disabled={index === items.length - 1}
-                  onClick={() => move(index, 1)}
-                >
-                  ↓
-                </button>
-              </div>
-            </li>
-          );
-        })}
+        {items.map((item, index) => (
+          <SortableItem
+            key={item.id}
+            name={itemLabel(item, index)}
+            isFirst={index === 0}
+            isLast={index === items.length - 1}
+            onMove={(offset) => move(index, offset)}
+          >
+            {renderItem(item, index)}
+          </SortableItem>
+        ))}
       </ul>
       <p role="status" className="sr-only">
         {announcement}
