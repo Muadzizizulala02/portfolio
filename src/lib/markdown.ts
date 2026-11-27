@@ -1,3 +1,4 @@
+import "server-only";
 import rehypeShiki from "@shikijs/rehype";
 import rehypeSanitize from "rehype-sanitize";
 import rehypeStringify from "rehype-stringify";
