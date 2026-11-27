@@ -43,7 +43,7 @@ type ReactionButtonProps = {
   onToggle: (emoji: Emoji) => void;
 };
 
-function ReactionButton({ emoji, count, pressed, busy, onToggle }: ReactionButtonProps) {
+export function ReactionButton({ emoji, count, pressed, busy, onToggle }: ReactionButtonProps) {
   const label = `React with ${EMOJI_LABEL[emoji]}, ${count} ${count === 1 ? "reaction" : "reactions"}`;
   return (
     <button
@@ -52,10 +52,12 @@ function ReactionButton({ emoji, count, pressed, busy, onToggle }: ReactionButto
       aria-pressed={pressed}
       aria-disabled={busy}
       onClick={() => onToggle(emoji)}
-      className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm aria-disabled:opacity-60 aria-pressed:border-current aria-pressed:font-semibold"
+      className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-3 py-1 text-sm text-muted transition-colors hover:border-muted hover:text-fg aria-disabled:opacity-60 aria-pressed:border-accent aria-pressed:bg-accent/10 aria-pressed:font-semibold aria-pressed:text-fg"
     >
       <span aria-hidden="true">{EMOJI[emoji]}</span>
-      <span aria-hidden="true">{count}</span>
+      <span aria-hidden="true" className="tabular-nums">
+        {count}
+      </span>
     </button>
   );
 }
