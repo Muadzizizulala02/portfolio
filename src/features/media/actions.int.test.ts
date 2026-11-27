@@ -1,0 +1,323 @@
+import { eq } from "drizzle-orm";
+import sharp from "sharp";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { withTestDb } from "@tests/test-db";
+import { media } from "@/db/schema";
+import { getStorage } from "@/lib/storage";
+import type { MemoryStorage } from "@/lib/storage/memory";
+import { MAX_FILE_BYTES, MAX_IMAGE_BYTES } from "./schema";
+import { finalizeUpload, requestUpload } from "./actions";
+
+const requireOwner = vi.hoisted(() => vi.fn());
+
+vi.mock("@/db/client", async () => (await import("@tests/test-db")).mockDbClient());
+vi.mock("@/lib/auth/owner", () => ({ requireOwner }));
+vi.mock("@/lib/storage", async () => {
+  const { memoryStorage } = await import("@/lib/storage/memory");
+  const storage = memoryStorage();
+  return { getStorage: () => storage };
+});
+
+const storage = getStorage() as MemoryStorage;
+const PNG_BYTES = 1000;
+const MISSING_ID = "6f1d2c1e-3b0a-4f43-9a52-0f5f7a6a9b11";
+
+function solidPng(width: number, height: number): Promise<Buffer> {
+  return sharp({ create: { width, height, channels: 3, background: "#336699" } })
+    .png()
+    .toBuffer();
+}
+
+async function startUpload(
+  kind: "image" | "file",
+  contentType: string,
+  bytes = PNG_BYTES,
+): Promise<string> {
+  const result = await requestUpload({ kind, contentType, bytes });
+  if (!result.success) throw new Error(result.error);
+  return result.data.mediaId;
+}
+
+async function uploadImage(body: Buffer, contentType = "image/png"): Promise<string> {
+  const mediaId = await startUpload("image", contentType, body.length);
+  await storage.put(`media/${mediaId}/original`, body, contentType);
+  return mediaId;
+}
+
+async function rowCount(db: Parameters<Parameters<typeof withTestDb>[0]>[0]): Promise<number> {
+  return (await db.select().from(media)).length;
+}
+
+describe("media actions", () => {
+  beforeEach(async () => {
+    requireOwner.mockReset();
+    requireOwner.mockResolvedValue({ githubId: "1", name: "Owner" });
+    vi.restoreAllMocks();
+    await storage.deletePrefix("media/");
+  });
+
+  describe("requestUpload validation", () => {
+    it("rejects image/heic naming the allowed types", async () => {
+      const result = await requestUpload({ kind: "image", contentType: "image/heic", bytes: 10 });
+      expect(result.success).toBe(false);
+      if (result.success) return;
+      expect(result.error).toMatch(/jpeg.*png.*webp.*avif.*gif/);
+      expect(result.fieldErrors?.contentType).toBeDefined();
+    });
+
+    it("allows exactly 15 MB and rejects one byte more for images", async () => {
+      await withTestDb(async (db) => {
+        const atLimit = await requestUpload({
+          kind: "image",
+          contentType: "image/png",
+          bytes: MAX_IMAGE_BYTES,
+        });
+        const overLimit = await requestUpload({
+          kind: "image",
+          contentType: "image/png",
+          bytes: MAX_IMAGE_BYTES + 1,
+        });
+        expect(atLimit.success).toBe(true);
+        expect(overLimit).toMatchObject({
+          success: false,
+          error: expect.stringContaining("15 MB"),
+        });
+        expect(await rowCount(db)).toBe(1);
+      });
+    });
+
+    it("allows exactly 10 MB and rejects one byte more for pdfs", async () => {
+      await withTestDb(async () => {
+        const atLimit = await requestUpload({
+          kind: "file",
+          contentType: "application/pdf",
+          bytes: MAX_FILE_BYTES,
+        });
+        const overLimit = await requestUpload({
+          kind: "file",
+          contentType: "application/pdf",
+          bytes: MAX_FILE_BYTES + 1,
+        });
+        expect(atLimit.success).toBe(true);
+        expect(overLimit).toMatchObject({
+          success: false,
+          error: expect.stringContaining("10 MB"),
+        });
+      });
+    });
+
+    it("rejects a 16 MB image and an 11 MB pdf", async () => {
+      const mb = 1024 * 1024;
+      expect(
+        (await requestUpload({ kind: "image", contentType: "image/jpeg", bytes: 16 * mb })).success,
+      ).toBe(false);
+      expect(
+        (await requestUpload({ kind: "file", contentType: "application/pdf", bytes: 11 * mb }))
+          .success,
+      ).toBe(false);
+    });
+
+    it("rejects a pdf declared as an image and an image declared as a file", async () => {
+      const asImage = await requestUpload({
+        kind: "image",
+        contentType: "application/pdf",
+        bytes: 10,
+      });
+      const asFile = await requestUpload({ kind: "file", contentType: "image/png", bytes: 10 });
+      expect(asImage.success).toBe(false);
+      expect(asFile).toMatchObject({
+        success: false,
+        error: expect.stringContaining("application/pdf"),
+      });
+    });
+
+    it("rejects empty, fractional and malformed input", async () => {
+      expect(
+        (await requestUpload({ kind: "image", contentType: "image/png", bytes: 0 })).success,
+      ).toBe(false);
+      expect(
+        (await requestUpload({ kind: "image", contentType: "image/png", bytes: 1.5 })).success,
+      ).toBe(false);
+      expect((await requestUpload({ kind: "video" } as never)).success).toBe(false);
+    });
+
+    it("requires the owner before anything else", async () => {
+      requireOwner.mockRejectedValue(new Error("NEXT_REDIRECT"));
+      await expect(
+        requestUpload({ kind: "image", contentType: "image/png", bytes: 10 }),
+      ).rejects.toThrow("NEXT_REDIRECT");
+    });
+  });
+
+  describe("requestUpload", () => {
+    it("inserts a pending row and returns a presigned url", async () => {
+      await withTestDb(async (db) => {
+        const result = await requestUpload({ kind: "image", contentType: "image/png", bytes: 321 });
+        expect(result.success).toBe(true);
+        if (!result.success) return;
+        const [row] = await db.select().from(media).where(eq(media.id, result.data.mediaId));
+        expect(row).toMatchObject({
+          kind: "image",
+          contentType: "image/png",
+          bytes: 321,
+          key: `media/${result.data.mediaId}/original`,
+          variantWidths: [],
+          width: null,
+        });
+        expect(result.data.uploadUrl).toContain(`media/${result.data.mediaId}/original`);
+      });
+    });
+
+    it("removes the row and reports a failure when no upload url can be created", async () => {
+      await withTestDb(async (db) => {
+        vi.spyOn(storage, "createUploadUrl").mockRejectedValue(new Error("storage down"));
+        const result = await requestUpload({ kind: "image", contentType: "image/png", bytes: 10 });
+        expect(result).toMatchObject({
+          success: false,
+          error: expect.stringMatching(/try again/i),
+        });
+        expect(await rowCount(db)).toBe(0);
+      });
+    });
+  });
+
+  describe("finalizeUpload for images", () => {
+    it("finalizes an image into a media row with variant widths", async () => {
+      await withTestDb(async (db) => {
+        const mediaId = await uploadImage(await solidPng(1000, 500));
+        const result = await finalizeUpload(mediaId, "  A blue box ");
+        expect(result.success).toBe(true);
+        if (!result.success) return;
+        expect(result.data).toMatchObject({
+          id: mediaId,
+          width: 1000,
+          height: 500,
+          variantWidths: [320, 640],
+          alt: "A blue box",
+        });
+        expect(storage.keys().sort()).toEqual(
+          [
+            `media/${mediaId}/320.webp`,
+            `media/${mediaId}/640.webp`,
+            `media/${mediaId}/original`,
+          ].sort(),
+        );
+        expect(storage.contentTypeOf(`media/${mediaId}/320.webp`)).toBe("image/webp");
+        const [row] = await db.select().from(media).where(eq(media.id, mediaId));
+        expect(row?.variantWidths).toEqual([320, 640]);
+      });
+    });
+
+    it("defaults alt to an empty string", async () => {
+      await withTestDb(async () => {
+        const mediaId = await uploadImage(await solidPng(200, 100));
+        const result = await finalizeUpload(mediaId);
+        expect(result).toMatchObject({ success: true, data: { alt: "", variantWidths: [200] } });
+      });
+    });
+
+    it("deletes stored objects when processing fails", async () => {
+      await withTestDb(async (db) => {
+        const mediaId = await uploadImage(Buffer.from("this is not an image"));
+        const deletePrefix = vi.spyOn(storage, "deletePrefix");
+        const result = await finalizeUpload(mediaId);
+        expect(result).toMatchObject({ success: false, error: expect.stringMatching(/image/i) });
+        expect(deletePrefix).toHaveBeenCalledWith(`media/${mediaId}/`);
+        expect(storage.keys()).toEqual([]);
+        expect(await rowCount(db)).toBe(0);
+      });
+    });
+
+    it("cleans up when writing a variant fails", async () => {
+      await withTestDb(async (db) => {
+        const mediaId = await uploadImage(await solidPng(1000, 500));
+        const realPut = storage.put.bind(storage);
+        vi.spyOn(storage, "put").mockImplementation(async (key, body, type) => {
+          if (key.endsWith("640.webp")) throw new Error("disk full");
+          return realPut(key, body, type);
+        });
+        const result = await finalizeUpload(mediaId);
+        expect(result.success).toBe(false);
+        expect(storage.keys()).toEqual([]);
+        expect(await rowCount(db)).toBe(0);
+      });
+    });
+
+    it("fails when the original was never uploaded and drops the pending row", async () => {
+      await withTestDb(async (db) => {
+        const mediaId = await startUpload("image", "image/png");
+        const result = await finalizeUpload(mediaId);
+        expect(result).toMatchObject({
+          success: false,
+          error: expect.stringMatching(/not found|upload/i),
+        });
+        expect(await rowCount(db)).toBe(0);
+      });
+    });
+
+    it("refuses to finalize an already finalized image without touching it", async () => {
+      await withTestDb(async (db) => {
+        const mediaId = await uploadImage(await solidPng(1000, 500));
+        await finalizeUpload(mediaId);
+        const again = await finalizeUpload(mediaId, "new alt");
+        expect(again).toMatchObject({ success: false, error: expect.stringMatching(/already/i) });
+        expect(await rowCount(db)).toBe(1);
+        expect(storage.keys()).toContain(`media/${mediaId}/320.webp`);
+      });
+    });
+  });
+
+  describe("finalizeUpload for files", () => {
+    it("finalizes a pdf", async () => {
+      await withTestDb(async () => {
+        const mediaId = await startUpload("file", "application/pdf", 20);
+        await storage.put(
+          `media/${mediaId}/original`,
+          Buffer.from("%PDF-1.7 body"),
+          "application/pdf",
+        );
+        const result = await finalizeUpload(mediaId, "Resume");
+        expect(result).toMatchObject({
+          success: true,
+          data: { kind: "file", alt: "Resume", variantWidths: [], width: null },
+        });
+      });
+    });
+
+    it("rejects a file that is not a pdf and cleans up", async () => {
+      await withTestDb(async (db) => {
+        const mediaId = await startUpload("file", "application/pdf", 20);
+        await storage.put(
+          `media/${mediaId}/original`,
+          Buffer.from("<html>nope</html>"),
+          "application/pdf",
+        );
+        const result = await finalizeUpload(mediaId);
+        expect(result).toMatchObject({ success: false, error: expect.stringMatching(/pdf/i) });
+        expect(storage.keys()).toEqual([]);
+        expect(await rowCount(db)).toBe(0);
+      });
+    });
+  });
+
+  describe("finalizeUpload validation", () => {
+    it("fails for an unknown media id", async () => {
+      await withTestDb(async () => {
+        expect(await finalizeUpload(MISSING_ID)).toMatchObject({
+          success: false,
+          error: expect.stringMatching(/not found/i),
+        });
+      });
+    });
+
+    it("fails for a malformed media id or oversized alt text", async () => {
+      expect((await finalizeUpload("nope")).success).toBe(false);
+      expect((await finalizeUpload(MISSING_ID, "x".repeat(301))).success).toBe(false);
+    });
+
+    it("requires the owner before anything else", async () => {
+      requireOwner.mockRejectedValue(new Error("NEXT_REDIRECT"));
+      await expect(finalizeUpload(MISSING_ID)).rejects.toThrow("NEXT_REDIRECT");
+    });
+  });
+});
