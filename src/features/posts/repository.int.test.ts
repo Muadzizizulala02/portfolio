@@ -185,6 +185,32 @@ describe("posts repository", () => {
         expect(updated!.publishedAt).toEqual(post.publishedAt);
       }));
 
+    it("keeps the exact stored time when the submitted day is the stored UTC day", () =>
+      withTestDb(async (db) => {
+        const post = await publish("late");
+        const lateEvening = new Date("2024-03-09T23:30:00.000Z");
+        await db.update(posts).set({ publishedAt: lateEvening }).where(eq(posts.id, post.id));
+
+        const unchanged = await updatePost(
+          post.id,
+          input({ slug: "late", publishedAt: new Date("2024-03-09T12:00:00.000Z") }),
+        );
+        expect(unchanged!.publishedAt).toEqual(lateEvening);
+
+        const moved = await updatePost(
+          post.id,
+          input({ slug: "late", publishedAt: new Date("2024-03-10T12:00:00.000Z") }),
+        );
+        expect(moved!.publishedAt).toEqual(new Date("2024-03-10T12:00:00.000Z"));
+      }));
+
+    it("stores leading whitespace in the body untouched", () =>
+      withTestDb(async () => {
+        const body = "    indented code\n";
+        const post = await createPost(input({ body }));
+        expect((await findPost(post.id))!.body).toBe(body);
+      }));
+
     it("clears the cover when the update has none", () =>
       withTestDb(async (db) => {
         const cover = await insertMedia(db);

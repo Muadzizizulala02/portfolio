@@ -22,19 +22,34 @@ function postColumns(input: ParsedPostInput) {
     excerpt: input.excerpt,
     body: input.body,
     coverMediaId: input.coverMediaId,
-    // Undefined leaves the stored date alone, so saving never wipes it.
-    publishedAt: input.publishedAt ?? undefined,
   };
 }
 
+// The form always resubmits the stored day, so only a different UTC day may replace the exact
+// stored time. Null (no date submitted) leaves the stored date alone.
+function publishedAtForUpdate(submitted: Date | null) {
+  if (!submitted) return undefined;
+  const iso = submitted.toISOString();
+  return sql`case
+    when (${posts.publishedAt} at time zone 'UTC')::date = (${iso}::timestamptz at time zone 'UTC')::date
+    then ${posts.publishedAt}
+    else ${iso}::timestamptz
+  end`;
+}
+
 export async function createPost(input: ParsedPostInput): Promise<Post> {
-  const [row] = await db.insert(posts).values(postColumns(input)).returning();
+  const values = { ...postColumns(input), publishedAt: input.publishedAt ?? undefined };
+  const [row] = await db.insert(posts).values(values).returning();
   if (!row) throw new Error("Post insert returned no row");
   return row;
 }
 
 export async function updatePost(id: string, input: ParsedPostInput): Promise<Post | null> {
-  const [row] = await db.update(posts).set(postColumns(input)).where(eq(posts.id, id)).returning();
+  const [row] = await db
+    .update(posts)
+    .set({ ...postColumns(input), publishedAt: publishedAtForUpdate(input.publishedAt) })
+    .where(eq(posts.id, id))
+    .returning();
   return row ?? null;
 }
 

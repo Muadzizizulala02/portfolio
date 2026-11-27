@@ -58,7 +58,11 @@ const postShape = {
     .max(MAX_TITLE_LENGTH, `Title is limited to ${MAX_TITLE_LENGTH} characters`),
   slug: z.string().trim().max(MAX_TITLE_LENGTH).nullish().transform(nullIfEmpty),
   excerpt: optionalText(MAX_EXCERPT_LENGTH, "Excerpt"),
-  body: optionalText(MAX_BODY_LENGTH, "Body"),
+  // Not trimmed: leading indentation is meaningful in Markdown (indented code blocks).
+  body: z
+    .string()
+    .max(MAX_BODY_LENGTH, `Body is limited to ${MAX_BODY_LENGTH} characters`)
+    .default(""),
   coverMediaId: coverMediaIdField,
   publishedAt: publishedAtField,
 };

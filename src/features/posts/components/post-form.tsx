@@ -3,6 +3,7 @@
 import type { FormEvent } from "react";
 import { ErrorSummary } from "@/components/admin/error-summary";
 import { FormActions } from "@/components/admin/form-actions";
+import { useTrackUnsaved } from "@/components/admin/unsaved-changes";
 import { useActionSubmit } from "@/components/admin/use-action-submit";
 import type { FieldErrors } from "@/lib/action-result";
 import { updatePost } from "../actions";
@@ -29,7 +30,9 @@ const savePost = (input: PostSubmission) => updatePost(input);
 
 export function PostForm({ edit, publicBaseUrl }: PostFormProps) {
   const { post, cover } = edit;
-  const { state, pending, submit, saved, markEdited } = useActionSubmit(savePost);
+  const action = useActionSubmit(savePost);
+  const { state, pending, submit, saved } = action;
+  const markEdited = useTrackUnsaved(action);
   const failure = state && !state.success ? state : null;
   const errors = failure?.fieldErrors ?? NO_ERRORS;
 

@@ -1,3 +1,4 @@
+import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { withTestDb } from "@tests/test-db";
 import { posts } from "@/db/schema";
@@ -218,6 +219,41 @@ describe("posts actions", () => {
         await setPostStatus(post.id, "draft");
         const republished = dataOf<Saved>(await setPostStatus(post.id, "published"));
         expect(republished.publishedAt!.toISOString()).toBe("2022-11-03T12:00:00.000Z");
+      }));
+
+    it("keeps the exact publishedAt when a save resubmits the unchanged day", () =>
+      withTestDb(async (db) => {
+        const post = await publish("same-day");
+        const lateEvening = new Date("2024-03-09T23:30:00.000Z");
+        await db.update(posts).set({ publishedAt: lateEvening }).where(eq(posts.id, post.id));
+
+        const unchanged = dataOf<Saved>(
+          await updatePost({
+            ...validInput,
+            id: post.id,
+            slug: "same-day",
+            publishedAt: "2024-03-09",
+          }),
+        );
+        expect(unchanged.publishedAt).toEqual(lateEvening);
+
+        const moved = dataOf<Saved>(
+          await updatePost({
+            ...validInput,
+            id: post.id,
+            slug: "same-day",
+            publishedAt: "2024-03-10",
+          }),
+        );
+        expect(moved.publishedAt!.toISOString()).toBe("2024-03-10T12:00:00.000Z");
+      }));
+
+    it("saves and loads a body with leading spaces unchanged", () =>
+      withTestDb(async () => {
+        const body = "    indented code\n\nafter";
+        const post = await createInRepo(repoInput());
+        await updatePost({ ...validInput, id: post.id, body });
+        expect((await findPost(post.id))!.body).toBe(body);
       }));
 
     it("keeps the stored publishedAt when the form sends no date", () =>

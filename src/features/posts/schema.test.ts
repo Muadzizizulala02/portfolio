@@ -49,6 +49,12 @@ describe("postInputSchema", () => {
     expect(parse({ body: "a".repeat(100_000) }).success).toBe(true);
   });
 
+  it("keeps the body exactly as written, including leading indentation", () => {
+    const body = "    indented code\n\ntext  \n";
+    expect(parse({ body })).toMatchObject({ data: { body } });
+    expect(issuesAt({ body: " ".repeat(100_001) }, "body")).toHaveLength(1);
+  });
+
   it("validates the cover media id", () => {
     expect(issuesAt({ coverMediaId: "nope" }, "coverMediaId")).toEqual(["Invalid media id"]);
     expect(parse({ coverMediaId: ID })).toMatchObject({ data: { coverMediaId: ID } });

@@ -1,8 +1,9 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useId, useState } from "react";
 import type { ActionResult } from "@/lib/action-result";
+import { useUnsavedChanges } from "./unsaved-changes";
 import { useRunAction } from "./use-run-action";
 
 type PublishStatus = "draft" | "published";
@@ -18,6 +19,8 @@ type PublishingControlsProps = {
 };
 
 const buttonClass = "rounded border px-4 py-2";
+
+const UNSAVED_NOTE = "Save your changes before publishing.";
 
 type DeleteControlsProps = { noun: string; pending: boolean; onDelete: () => void };
 
@@ -45,6 +48,36 @@ function DeleteControls({ noun, pending, onDelete }: DeleteControlsProps) {
         Keep {noun}
       </button>
     </>
+  );
+}
+
+type StatusToggleProps = { publishing: boolean; pending: boolean; onToggle: () => void };
+
+// aria-disabled instead of disabled so keyboard focus stays on the button.
+function StatusToggle({ publishing, pending, onToggle }: StatusToggleProps) {
+  const { dirty } = useUnsavedChanges();
+  const noteId = useId();
+
+  return (
+    <div className="flex flex-col gap-1">
+      <button
+        type="button"
+        className={`${buttonClass} aria-disabled:opacity-50`}
+        disabled={pending}
+        aria-disabled={dirty || undefined}
+        aria-describedby={dirty ? noteId : undefined}
+        onClick={() => {
+          if (!dirty) onToggle();
+        }}
+      >
+        {publishing ? "Publish" : "Unpublish"}
+      </button>
+      {dirty ? (
+        <p id={noteId} className="text-sm">
+          {UNSAVED_NOTE}
+        </p>
+      ) : null}
+    </div>
   );
 }
 
@@ -90,9 +123,7 @@ export function PublishingControls({
         {publishing ? " (hidden from visitors)" : null}
       </p>
       <div className="flex flex-wrap gap-3">
-        <button type="button" className={buttonClass} disabled={pending} onClick={toggleStatus}>
-          {publishing ? "Publish" : "Unpublish"}
-        </button>
+        <StatusToggle publishing={publishing} pending={pending} onToggle={toggleStatus} />
         <DeleteControls
           noun={noun}
           pending={pending}

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { UnsavedChangesProvider } from "@/components/admin/unsaved-changes";
 import { env } from "@/env";
 import { ProjectForm } from "@/features/projects/components/project-form";
 import { ProjectStatusActions } from "@/features/projects/components/project-status-actions";
@@ -31,12 +32,14 @@ export default async function AdminEditProjectPage({
         Back to projects
       </Link>
       <h1 className="text-2xl font-bold">Edit project</h1>
-      <ProjectStatusActions
-        id={edit.project.id}
-        title={edit.project.title}
-        status={edit.project.status}
-      />
-      <ProjectForm edit={edit} groups={groups} publicBaseUrl={env.PUBLIC_MEDIA_BASE_URL} />
+      <UnsavedChangesProvider>
+        <ProjectStatusActions
+          id={edit.project.id}
+          title={edit.project.title}
+          status={edit.project.status}
+        />
+        <ProjectForm edit={edit} groups={groups} publicBaseUrl={env.PUBLIC_MEDIA_BASE_URL} />
+      </UnsavedChangesProvider>
     </main>
   );
 }

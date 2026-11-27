@@ -3,6 +3,7 @@
 import type { FormEvent } from "react";
 import { ErrorSummary } from "@/components/admin/error-summary";
 import { FormActions } from "@/components/admin/form-actions";
+import { useTrackUnsaved } from "@/components/admin/unsaved-changes";
 import { useActionSubmit } from "@/components/admin/use-action-submit";
 import type { SkillGroup } from "@/features/skills/schema";
 import type { FieldErrors } from "@/lib/action-result";
@@ -51,7 +52,8 @@ function labelsFor(errors: FieldErrors): Record<string, string> {
 export function ProjectForm({ edit, groups, publicBaseUrl }: ProjectFormProps) {
   const { project, thumbnail, skillIds, screenshots } = edit;
   const action = useActionSubmit(saveProject);
-  const { state, pending, submit, saved, markEdited } = action;
+  const { state, pending, submit, saved } = action;
+  const markEdited = useTrackUnsaved(action);
   const failure = state && !state.success ? state : null;
   const errors = failure?.fieldErrors ?? NO_ERRORS;
 
