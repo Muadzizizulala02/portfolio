@@ -4,7 +4,9 @@ import { startTransition, useActionState, useCallback, useRef, useState } from "
 import { fail, type ActionResult } from "@/lib/action-result";
 import { GENERIC_ERROR } from "@/lib/messages";
 
-type Outcome<I, T> = { result: ActionResult<T>; input: I };
+type Outcome<I, T> = { result: ActionResult<T>; input: I; sequence: number };
+
+type Dispatched<I> = { input: I; sequence: number };
 
 type Submission<I, T> = {
   state: ActionResult<T> | null;
@@ -12,7 +14,7 @@ type Submission<I, T> = {
   submitted: I | null;
   pending: boolean;
   submit: (input: I) => void;
-  // True after a successful save until the next edit.
+  // True once the latest submission succeeded, until the next edit. False while a re-save is pending.
   saved: boolean;
   markEdited: () => void;
 };
@@ -25,12 +27,17 @@ export function useActionSubmit<I, T>(
   // A ref, not `pending`: two submits in the same tick both see pending === false.
   const inFlight = useRef(false);
   const [edited, setEdited] = useState(false);
+  const submissions = useRef(0);
+  const [latest, setLatest] = useState(0);
   const [outcome, dispatch, pending] = useActionState(
-    async (_previous: Outcome<I, T> | null, input: I): Promise<Outcome<I, T>> => {
+    async (
+      _previous: Outcome<I, T> | null,
+      { input, sequence }: Dispatched<I>,
+    ): Promise<Outcome<I, T>> => {
       try {
-        return { result: await action(input), input };
+        return { result: await action(input), input, sequence };
       } catch {
-        return { result: fail(GENERIC_ERROR), input };
+        return { result: fail(GENERIC_ERROR), input, sequence };
       } finally {
         inFlight.current = false;
       }
@@ -41,20 +48,25 @@ export function useActionSubmit<I, T>(
     (input: I) => {
       if (inFlight.current) return;
       inFlight.current = true;
+      submissions.current += 1;
+      const sequence = submissions.current;
       setEdited(false);
-      startTransition(() => dispatch(input));
+      setLatest(sequence);
+      startTransition(() => dispatch({ input, sequence }));
     },
     [dispatch],
   );
   const markEdited = useCallback(() => setEdited(true), []);
   const state = outcome?.result ?? null;
+  // The kept result belongs to an earlier submission while a newer one is still pending.
+  const settled = outcome?.sequence === latest;
 
   return {
     state,
     submitted: outcome?.input ?? null,
     pending,
     submit,
-    saved: state?.success === true && !edited,
+    saved: settled && state?.success === true && !edited,
     markEdited,
   };
 }

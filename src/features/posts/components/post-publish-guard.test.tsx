@@ -143,4 +143,36 @@ describe("publishing with unsaved edits", () => {
     typeInto("Excerpt", "Two");
     expect(statusButton("Publish").getAttribute("aria-disabled")).toBe("true");
   });
+
+  it("stays blocked when a second save fails after an earlier success", async () => {
+    renderEditor();
+    typeInto("Excerpt", "One");
+    await save();
+    expect(statusButton("Publish").getAttribute("aria-disabled")).toBeNull();
+
+    updatePost.mockResolvedValue({ success: false, error: "Check the highlighted fields" });
+    typeInto("Excerpt", "Two");
+    await save();
+
+    expect(statusButton("Publish").getAttribute("aria-disabled")).toBe("true");
+    expect(screen.getByText(NOTE)).toBeTruthy();
+  });
+
+  it("stays blocked while a second save is pending, until it succeeds", async () => {
+    renderEditor();
+    typeInto("Excerpt", "One");
+    await save();
+
+    let resolve: (value: unknown) => void = () => undefined;
+    updatePost.mockReturnValue(new Promise((r) => (resolve = r)));
+    typeInto("Excerpt", "Two");
+    await save();
+
+    expect(statusButton("Publish").getAttribute("aria-disabled")).toBe("true");
+    expect(screen.queryByText("Post saved.")).toBeNull();
+
+    await act(async () => resolve({ success: true, data: edit("draft").post }));
+    expect(statusButton("Publish").getAttribute("aria-disabled")).toBeNull();
+    expect(screen.getByText("Post saved.")).toBeTruthy();
+  });
 });

@@ -95,4 +95,36 @@ describe("publishing a project with unsaved edits", () => {
     });
     expect(setProjectStatus).toHaveBeenCalledTimes(1);
   });
+
+  it("stays blocked when a second save fails after an earlier success", async () => {
+    renderEditor();
+    fireEvent.change(screen.getByLabelText("Tagline"), { target: { value: "One" } });
+    await save();
+    expect(publishButton().getAttribute("aria-disabled")).toBeNull();
+
+    updateProject.mockResolvedValue({ success: false, error: "Check the highlighted fields" });
+    fireEvent.change(screen.getByLabelText("Tagline"), { target: { value: "Two" } });
+    await save();
+
+    expect(publishButton().getAttribute("aria-disabled")).toBe("true");
+    expect(screen.getByText(NOTE)).toBeTruthy();
+  });
+
+  it("stays blocked while a second save is pending, until it succeeds", async () => {
+    renderEditor();
+    fireEvent.change(screen.getByLabelText("Tagline"), { target: { value: "One" } });
+    await save();
+
+    let resolve: (value: unknown) => void = () => undefined;
+    updateProject.mockReturnValue(new Promise((r) => (resolve = r)));
+    fireEvent.change(screen.getByLabelText("Tagline"), { target: { value: "Two" } });
+    await save();
+
+    expect(publishButton().getAttribute("aria-disabled")).toBe("true");
+    expect(screen.queryByText("Project saved.")).toBeNull();
+
+    await act(async () => resolve({ success: true, data: edit.project }));
+    expect(publishButton().getAttribute("aria-disabled")).toBeNull();
+    expect(screen.getByText("Project saved.")).toBeTruthy();
+  });
 });

@@ -111,4 +111,34 @@ describe("useActionSubmit", () => {
     act(() => result.current.submit("y"));
     await waitFor(() => expect(result.current.saved).toBe(true));
   });
+
+  it("reports saved as false while a re-save is pending, even after an earlier success", async () => {
+    const second = deferred<ActionResult<string>>();
+    const action = vi.fn().mockResolvedValueOnce(ok("first")).mockReturnValueOnce(second.promise);
+    const { result } = renderHook(() => useActionSubmit<string, string>(action));
+
+    act(() => result.current.submit("one"));
+    await waitFor(() => expect(result.current.saved).toBe(true));
+
+    act(() => result.current.markEdited());
+    act(() => result.current.submit("two"));
+    await waitFor(() => expect(result.current.pending).toBe(true));
+    expect(result.current.saved).toBe(false);
+
+    await act(async () => second.resolve(ok("second")));
+    await waitFor(() => expect(result.current.saved).toBe(true));
+  });
+
+  it("stays unsaved when the re-save fails", async () => {
+    const action = vi.fn().mockResolvedValueOnce(ok("first")).mockResolvedValueOnce(fail("Nope"));
+    const { result } = renderHook(() => useActionSubmit<string, string>(action));
+
+    act(() => result.current.submit("one"));
+    await waitFor(() => expect(result.current.saved).toBe(true));
+    act(() => result.current.markEdited());
+    act(() => result.current.submit("two"));
+
+    await waitFor(() => expect(result.current.state).toEqual(fail("Nope")));
+    expect(result.current.saved).toBe(false);
+  });
 });
