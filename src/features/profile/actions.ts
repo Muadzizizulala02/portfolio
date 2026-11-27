@@ -4,11 +4,10 @@ import { revalidatePath } from "next/cache";
 import { pgErrorCode } from "@/db/errors";
 import { fail, failFromZod, ok, type ActionResult, type FieldErrors } from "@/lib/action-result";
 import { requireOwner } from "@/lib/auth/owner";
-import { iconSvgPath, searchIcons, type IconSummary } from "@/lib/icons";
+import { iconSvgPath } from "@/lib/icons";
 import { findProfileMediaErrors, saveSocialLinks, upsertProfile } from "./repository";
 import {
   profileInputSchema,
-  searchQuerySchema,
   socialLinksPayloadSchema,
   type Profile,
   type SocialLink,
@@ -17,7 +16,6 @@ import {
 
 const GENERIC_ERROR = "Something went wrong. Please try again.";
 const FOREIGN_KEY_VIOLATION = "23503";
-const ICON_RESULT_LIMIT = 20;
 
 function revalidateSite(): void {
   revalidatePath("/", "layout");
@@ -70,11 +68,4 @@ export async function updateSocialLinks(links: unknown): Promise<ActionResult<So
   } catch {
     return fail(GENERIC_ERROR);
   }
-}
-
-export async function searchIconsAction(query: string): Promise<ActionResult<IconSummary[]>> {
-  await requireOwner();
-  const parsed = searchQuerySchema.safeParse(query);
-  if (!parsed.success) return failFromZod(parsed.error);
-  return ok(searchIcons(parsed.data, ICON_RESULT_LIMIT));
 }

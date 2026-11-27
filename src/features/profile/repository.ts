@@ -3,8 +3,7 @@ import { asc, eq } from "drizzle-orm";
 import { db } from "@/db/client";
 import { profile, socialLinks } from "@/db/schema";
 import type { FieldErrors } from "@/lib/action-result";
-import { findMedia } from "@/features/media/repository";
-import type { MediaKind } from "@/features/media/schema";
+import { findMediaRefError } from "@/features/media/refs";
 import type { ParsedProfileInput, Profile, SocialLink, SocialLinkInput } from "./schema";
 
 const PROFILE_ID = 1;
@@ -40,24 +39,12 @@ export async function saveSocialLinks(links: readonly SocialLinkInput[]): Promis
   });
 }
 
-async function mediaProblem(
-  mediaId: string | null,
-  expectedKind: MediaKind,
-  noun: string,
-): Promise<string | undefined> {
-  if (mediaId === null) return undefined;
-  const row = await findMedia(mediaId);
-  if (!row || !row.finalizedAt) return `The selected ${noun} was not found. Upload it again.`;
-  if (row.kind !== expectedKind) return `The selected file is not a valid ${noun}.`;
-  return undefined;
-}
-
 export async function findProfileMediaErrors(
   input: Pick<ParsedProfileInput, "avatarMediaId" | "resumeMediaId">,
 ): Promise<FieldErrors> {
   const [avatar, resume] = await Promise.all([
-    mediaProblem(input.avatarMediaId, "image", "avatar"),
-    mediaProblem(input.resumeMediaId, "file", "résumé"),
+    findMediaRefError(input.avatarMediaId, "image", "avatar"),
+    findMediaRefError(input.resumeMediaId, "file", "résumé"),
   ]);
   return {
     ...(avatar ? { avatarMediaId: [avatar] } : {}),

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import type { FieldErrors } from "@/lib/action-result";
 import type { Media } from "@/features/media/schema";
-import { MediaField } from "./media-field";
+import { MediaField } from "@/components/admin/media-field";
 
 type ProfileMediaFieldsProps = {
   avatar: Media | null;

@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import {
   MAX_SOCIAL_LINKS,
   profileInputSchema,
-  searchQuerySchema,
   socialLinksInputSchema,
 } from "./schema";
 
@@ -96,15 +95,5 @@ describe("socialLinksInputSchema", () => {
     const many = Array.from({ length: MAX_SOCIAL_LINKS + 1 }, () => link);
     expect(socialLinksInputSchema.safeParse(many).success).toBe(false);
     expect(socialLinksInputSchema.safeParse(many.slice(1)).success).toBe(true);
-  });
-});
-
-describe("searchQuerySchema", () => {
-  it("trims the query", () => {
-    expect(searchQuerySchema.parse("  git ")).toBe("git");
-  });
-
-  it("rejects queries over 50 characters", () => {
-    expect(searchQuerySchema.safeParse("x".repeat(51)).success).toBe(false);
   });
 });

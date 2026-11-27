@@ -4,9 +4,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { SocialLink } from "../schema";
 
 const updateSocialLinks = vi.hoisted(() => vi.fn());
-const searchIconsAction = vi.hoisted(() => vi.fn());
 
-vi.mock("../actions", () => ({ updateSocialLinks, searchIconsAction }));
+vi.mock("../actions", () => ({ updateSocialLinks }));
+vi.mock("@/components/admin/search-icons", () => ({ searchIconsAction: vi.fn() }));
 vi.mock("@/components/admin/icon-picker", () => ({
   IconPicker: ({
     value,

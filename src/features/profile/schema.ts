@@ -5,7 +5,6 @@ export type Profile = typeof profile.$inferSelect;
 export type SocialLink = typeof socialLinks.$inferSelect;
 
 export const MAX_SOCIAL_LINKS = 20;
-const MAX_SEARCH_QUERY = 50;
 
 const mediaIdSchema = z
   .uuid("Invalid media id")
@@ -66,8 +65,3 @@ export const socialLinksInputSchema = z
   .max(MAX_SOCIAL_LINKS, `You can add at most ${MAX_SOCIAL_LINKS} links`);
 
 export const socialLinksPayloadSchema = z.object({ links: socialLinksInputSchema });
-
-export const searchQuerySchema = z
-  .string()
-  .trim()
-  .max(MAX_SEARCH_QUERY, `Search is limited to ${MAX_SEARCH_QUERY} characters`);

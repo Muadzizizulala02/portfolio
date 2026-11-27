@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { withTestDb } from "@tests/test-db";
 import { media, profile, socialLinks } from "@/db/schema";
 import { saveSocialLinks } from "./repository";
-import { searchIconsAction, updateProfile, updateSocialLinks } from "./actions";
+import { updateProfile, updateSocialLinks } from "./actions";
 
 const requireOwner = vi.hoisted(() => vi.fn());
 const revalidatePath = vi.hoisted(() => vi.fn());
@@ -54,9 +54,6 @@ describe("profile actions", () => {
         expect(revalidatePath).not.toHaveBeenCalled();
       }));
 
-    it("searchIconsAction rejects a non-owner", async () => {
-      await expect(searchIconsAction("git")).rejects.toThrow("NEXT_REDIRECT");
-    });
   });
 
   describe("updateProfile", () => {
@@ -154,23 +151,5 @@ describe("profile actions", () => {
         const result = await updateSocialLinks("nope" as never);
         expect(result.success).toBe(false);
       }));
-  });
-
-  describe("searchIconsAction", () => {
-    it("returns matching icons", async () => {
-      const result = await searchIconsAction("github");
-      expect(result.success).toBe(true);
-      if (result.success) expect(result.data.map((icon) => icon.slug)).toContain("github");
-    });
-
-    it("rejects an over-long query", async () => {
-      const result = await searchIconsAction("x".repeat(51));
-      expect(result.success).toBe(false);
-    });
-
-    it("returns nothing for a blank query", async () => {
-      const result = await searchIconsAction("   ");
-      expect(result).toEqual({ success: true, data: [] });
-    });
   });
 });

@@ -3,7 +3,7 @@
 import { FormField } from "@/components/admin/form-field";
 import { IconPicker } from "@/components/admin/icon-picker";
 import type { IconSummary } from "@/lib/icons";
-import { searchIconsAction } from "../actions";
+import { searchIconsAction } from "@/components/admin/search-icons";
 import { rowName, type Row, type RowPatch } from "../social-link-rows";
 
 type LinkRowProps = {
