@@ -16,7 +16,7 @@ import {
   input as repoInput,
   insertMedia,
   insertSkill,
-} from "./testing";
+} from "@tests/projects-fixtures";
 
 const requireOwner = vi.hoisted(() => vi.fn());
 const revalidatePath = vi.hoisted(() => vi.fn());

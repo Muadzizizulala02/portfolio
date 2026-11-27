@@ -6,10 +6,15 @@ import { drizzleConfig } from "@/db/config";
 import { withTestDb } from "@tests/test-db";
 
 describe("checkDatabase", () => {
-  it("returns true when the database answers", () =>
-    withTestDb(async (db) => {
-      expect(await checkDatabase(db)).toBe(true);
-    }));
+  // The first withTestDb call in a file migrates a fresh PGlite, which can exceed 5s in a parallel suite.
+  it(
+    "returns true when the database answers",
+    () =>
+      withTestDb(async (db) => {
+        expect(await checkDatabase(db)).toBe(true);
+      }),
+    20_000,
+  );
 
   it("returns false when the database is unreachable", async () => {
     const pool = new Pool({

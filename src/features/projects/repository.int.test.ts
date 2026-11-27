@@ -13,7 +13,7 @@ import {
   setProjectStatus,
   updateProject,
 } from "./repository";
-import { MISSING, input, insertImage, insertSkills, publish } from "./testing";
+import { MISSING, input, insertImage, insertSkills, publish } from "@tests/projects-fixtures";
 
 vi.mock("@/db/client", async () => (await import("@tests/test-db")).mockDbClient());
 

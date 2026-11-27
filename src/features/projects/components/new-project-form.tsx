@@ -9,17 +9,25 @@ import { useActionSubmit } from "@/components/admin/use-action-submit";
 import { useOnSaved } from "@/components/admin/use-on-saved";
 import { formText } from "@/lib/form-text";
 import { createProject } from "../actions";
-import { MAX_TITLE_LENGTH } from "../schema";
+import { MAX_TITLE_LENGTH, SLUG_FORMAT_MESSAGE } from "../schema";
 
 type NewProjectInput = { title: string; slug: string };
 
 const FIELD_LABELS = { title: "Title", slug: "Slug" };
 
+const EMPTY_SLUG_HINT = "The title has no letters or digits to build a slug from.";
+
+// Only an empty slug can mean the title had nothing to build one from.
+function slugHint(messages: readonly string[] | undefined, submittedSlug: string | undefined) {
+  const formatError = messages?.includes(SLUG_FORMAT_MESSAGE) ?? false;
+  return formatError && submittedSlug?.trim() === "" ? EMPTY_SLUG_HINT : undefined;
+}
+
 const create = (input: NewProjectInput) => createProject(input);
 
 export function NewProjectForm() {
   const router = useRouter();
-  const { state, pending, submit, saved } = useActionSubmit(create);
+  const { state, submitted, pending, submit, saved } = useActionSubmit(create);
   const failure = state && !state.success ? state : null;
   const errors = failure?.fieldErrors ?? {};
   const createdId = state?.success ? state.data.id : null;
@@ -52,7 +60,7 @@ export function NewProjectForm() {
           name="slug"
           label="Slug"
           errors={errors.slug}
-          hint="The title has no letters or digits to build a slug from."
+          hint={slugHint(errors.slug, submitted?.slug)}
         >
           {(control) => <input {...control} className="rounded border p-2" />}
         </FormField>

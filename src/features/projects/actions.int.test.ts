@@ -17,7 +17,7 @@ import {
   insertMedia,
   insertSkill,
   snapshot,
-} from "./testing";
+} from "@tests/projects-fixtures";
 
 const requireOwner = vi.hoisted(() => vi.fn());
 const revalidatePath = vi.hoisted(() => vi.fn());

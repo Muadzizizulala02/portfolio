@@ -8,7 +8,14 @@ import {
   listPublishedProjects,
   reorderProjects,
 } from "./repository";
-import { MISSING, idsExcept, input, insertImage, insertSkills, publish } from "./testing";
+import {
+  MISSING,
+  idsExcept,
+  input,
+  insertImage,
+  insertSkills,
+  publish,
+} from "@tests/projects-fixtures";
 
 vi.mock("@/db/client", async () => (await import("@tests/test-db")).mockDbClient());
 

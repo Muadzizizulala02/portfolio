@@ -45,7 +45,7 @@ export const MAX_SKILLS = 20;
 export const MAX_SCREENSHOTS = 12;
 export const MAX_CAPTION_LENGTH = 200;
 
-const SLUG_MESSAGE = "Enter a slug using a–z, 0–9 and hyphens";
+export const SLUG_FORMAT_MESSAGE = "Enter a slug using a–z, 0–9 and hyphens";
 const GITHUB_MESSAGE = "Use owner/name or a github.com link";
 const VIDEO_MESSAGE = "Use a YouTube, Vimeo or Loom link";
 
@@ -131,7 +131,7 @@ function withResolvedSlug<S extends z.ZodType<{ title: string; slug: string | nu
   return schema
     .superRefine((value, ctx) => {
       if (!isValidSlug(value.slug ?? slugify(value.title))) {
-        ctx.addIssue({ code: "custom", message: SLUG_MESSAGE, path: ["slug"] });
+        ctx.addIssue({ code: "custom", message: SLUG_FORMAT_MESSAGE, path: ["slug"] });
       }
     })
     .transform((value) => ({ ...value, slug: value.slug ?? slugify(value.title) }));

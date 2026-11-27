@@ -70,4 +70,42 @@ describe("NewProjectForm", () => {
     expect(screen.getAllByText("Title is required").length).toBeGreaterThan(0);
     expect(push).not.toHaveBeenCalled();
   });
+
+  describe("slug hint", () => {
+    const HINT = "The title has no letters or digits to build a slug from.";
+    const FORMAT = "Enter a slug using a–z, 0–9 and hyphens";
+    const failWith = (message: string) =>
+      createProject.mockResolvedValue({
+        success: false,
+        error: "Check the highlighted fields",
+        fieldErrors: { slug: [message] },
+      });
+
+    it("explains an empty slug when the title could not produce one", async () => {
+      failWith(FORMAT);
+      render(<NewProjectForm />);
+      await submit("日本語");
+      expect(screen.getByText(HINT)).toBeTruthy();
+    });
+
+    it("does not blame the title for a duplicate slug", async () => {
+      failWith("Slug already in use");
+      render(<NewProjectForm />);
+      await submit("Same Title");
+      expect(screen.getAllByText("Slug already in use").length).toBeGreaterThan(0);
+      expect(screen.queryByText(HINT)).toBeNull();
+    });
+
+    it("does not blame the title for a malformed typed slug", async () => {
+      failWith(FORMAT);
+      render(<NewProjectForm />);
+      await submit("日本語");
+      fireEvent.change(screen.getByLabelText("Slug"), { target: { value: "Bad Slug" } });
+      await act(async () => {
+        fireEvent.click(screen.getByRole("button", { name: "Create draft" }));
+      });
+      expect(screen.queryByText(HINT)).toBeNull();
+      expect(screen.getAllByText(FORMAT).length).toBeGreaterThan(0);
+    });
+  });
 });

@@ -8,8 +8,8 @@ import {
   skillCategories,
   skills,
 } from "@/db/schema";
-import { createProject, listAllProjects, setProjectStatus } from "./repository";
-import type { ParsedProjectInput } from "./schema";
+import { createProject, listAllProjects, setProjectStatus } from "@/features/projects/repository";
+import type { ParsedProjectInput } from "@/features/projects/schema";
 
 export const MISSING = "6f1d2c1e-3b0a-4f43-9a52-0f5f7a6a9b11";
 
