@@ -1,0 +1,141 @@
+// @vitest-environment happy-dom
+import { cleanup, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { projectCard } from "@tests/site-fixtures";
+
+const repo = vi.hoisted(() => ({
+  getProfile: vi.fn(),
+  listSocialLinks: vi.fn(),
+  listExperiences: vi.fn(),
+  listPublishedProjects: vi.fn(),
+  findMediaById: vi.fn(),
+  githubUsername: vi.fn(),
+}));
+
+vi.mock("@/env", () => ({ env: { PUBLIC_MEDIA_BASE_URL: "https://cdn.example.com" } }));
+vi.mock("@/features/profile/repository", () => ({
+  getProfile: repo.getProfile,
+  listSocialLinks: repo.listSocialLinks,
+}));
+vi.mock("@/features/experience/repository", () => ({ listExperiences: repo.listExperiences }));
+vi.mock("@/features/projects/repository", () => ({
+  listPublishedProjects: repo.listPublishedProjects,
+}));
+vi.mock("@/features/media/repository", () => ({ findMediaById: repo.findMediaById }));
+vi.mock("@/features/github/username", () => ({ githubUsername: repo.githubUsername }));
+vi.mock("@/components/site/contributions-section", () => ({
+  ContributionsFallback: () => null,
+  ContributionsSection: ({ username }: { username: string }) => (
+    <svg data-testid={`graph-${username}`} />
+  ),
+}));
+
+import HomePage from "./page";
+
+const profile = {
+  id: 1,
+  name: "Ada Lovelace",
+  headline: "Engineer of analytical engines",
+  bio: "",
+  currentFocus: "",
+  contactEmail: "ada@example.com",
+  avatarMediaId: null,
+  resumeMediaId: null,
+  updatedAt: new Date(0),
+};
+
+const experience = {
+  id: "e1",
+  company: "Northwind Labs",
+  companyUrl: null,
+  logoMediaId: null,
+  role: "Engineer",
+  startDate: "2024-03-01",
+  endDate: null,
+  description: "Billing.",
+};
+
+async function renderHome() {
+  return render(await HomePage());
+}
+
+afterEach(cleanup);
+
+describe("Home page", () => {
+  beforeEach(() => {
+    repo.getProfile.mockReset().mockResolvedValue(profile);
+    repo.listSocialLinks.mockReset().mockResolvedValue([
+      {
+        id: "l1",
+        platform: "github",
+        label: "GitHub",
+        url: "https://github.com/ada",
+        position: 0,
+      },
+    ]);
+    repo.listExperiences.mockReset().mockResolvedValue([experience]);
+    repo.listPublishedProjects.mockReset().mockResolvedValue([projectCard()]);
+    repo.findMediaById.mockReset().mockResolvedValue({});
+    repo.githubUsername.mockReset().mockReturnValue("ada");
+  });
+
+  it("renders a calm coming-soon message before any Profile exists", async () => {
+    repo.getProfile.mockResolvedValue(null);
+    await renderHome();
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Portfolio coming soon");
+    expect(repo.listExperiences).not.toHaveBeenCalled();
+  });
+
+  it("shows the hero, social links, experience and featured Projects in spec order", async () => {
+    await renderHome();
+    expect(screen.getAllByRole("heading", { level: 1 }).map((h) => h.textContent)).toEqual([
+      "Ada Lovelace",
+    ]);
+    expect(screen.getByRole("link", { name: /GitHub/ }).getAttribute("href")).toBe(
+      "https://github.com/ada",
+    );
+    const sections = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
+    expect(sections).toEqual(["Experience", "Featured projects"]);
+    expect(repo.listPublishedProjects).toHaveBeenCalledWith({ featuredOnly: true });
+    expect(screen.getByRole("link", { name: /Ledgerline/ }).getAttribute("href")).toBe(
+      "/projects/ledgerline",
+    );
+  });
+
+  it("places the contribution graph between the social links and the Experience", async () => {
+    const { container } = await renderHome();
+    const order = [...container.querySelectorAll("[data-home-section]")].map((el) =>
+      el.getAttribute("data-home-section"),
+    );
+    expect(order).toEqual(["hero", "contributions", "experience", "projects"]);
+  });
+
+  it("skips the contribution graph when no GitHub username is configured", async () => {
+    repo.githubUsername.mockReturnValue(null);
+    const { container } = await renderHome();
+    expect(container.querySelector("[data-home-section='contributions']")).toBeNull();
+  });
+
+  it("omits empty Experience and Project sections", async () => {
+    repo.listExperiences.mockResolvedValue([]);
+    repo.listPublishedProjects.mockResolvedValue([]);
+    await renderHome();
+    expect(screen.queryAllByRole("heading", { level: 2 })).toEqual([]);
+  });
+
+  it("uses the avatar Media with the Profile name as the alt fallback", async () => {
+    repo.getProfile.mockResolvedValue({ ...profile, avatarMediaId: "m1" });
+    repo.findMediaById.mockResolvedValue({
+      m1: {
+        id: "m1",
+        kind: "image",
+        variantWidths: [320],
+        alt: "",
+        width: 320,
+        height: 320,
+      },
+    });
+    await renderHome();
+    expect(screen.getByRole("img", { name: "Ada Lovelace" })).toBeTruthy();
+  });
+});

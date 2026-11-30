@@ -35,7 +35,7 @@ const calendarResponse = z.object({
                 z.object({
                   contributionDays: z.array(
                     z.object({
-                      date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+                      date: z.iso.date(),
                       contributionCount: z.number().int().nonnegative(),
                     }),
                   ),

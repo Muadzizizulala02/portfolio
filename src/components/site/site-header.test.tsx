@@ -51,7 +51,7 @@ describe("SiteFooter", () => {
   it("shows the Owner's name with the current year", () => {
     render(<SiteFooter ownerName="Ada Lovelace" />);
     expect(screen.getByRole("contentinfo").textContent).toBe(
-      `© ${new Date().getFullYear()} Ada Lovelace`,
+      `© ${new Date().getUTCFullYear()} Ada Lovelace`,
     );
   });
 });

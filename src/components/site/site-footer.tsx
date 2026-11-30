@@ -5,7 +5,7 @@ export function SiteFooter({ ownerName }: { ownerName: string }) {
     <footer className="mt-32 border-t">
       <Container className="py-8 text-sm text-muted">
         <p>
-          © {new Date().getFullYear()} {ownerName}
+          © {new Date().getUTCFullYear()} {ownerName}
         </p>
       </Container>
     </footer>

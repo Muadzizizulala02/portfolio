@@ -4,9 +4,6 @@ import { describe, expect, it } from "vitest";
 
 const SRC = join(process.cwd(), "src");
 
-// The create-next-app placeholder at "/" is replaced by the (site) home page in Task 14.
-const ALLOWED_FILES = new Set(["app/page.tsx"]);
-
 const PALETTE =
   "slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose|white|black";
 const COLOR_UTILITY =
@@ -20,8 +17,7 @@ const ARBITRARY_COLOR_CLASS = /(?<![\w-])[a-z-]+-\[(?:#|rgb|hsl|oklch|color-mix)
 function sourceFiles(): string[] {
   return readdirSync(SRC, { recursive: true, encoding: "utf8" })
     .map((file) => file.split(sep).join("/"))
-    .filter((file) => /\.(ts|tsx)$/.test(file) && !/\.test\.tsx?$/.test(file))
-    .filter((file) => !ALLOWED_FILES.has(file));
+    .filter((file) => /\.(ts|tsx)$/.test(file) && !/\.test\.tsx?$/.test(file));
 }
 
 function findRawColors(source: string): string[] {

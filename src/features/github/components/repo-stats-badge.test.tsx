@@ -34,6 +34,9 @@ describe("RepoStatsBadge", () => {
     const link = screen.getByRole("link");
     expect(link.getAttribute("href")).toBe("https://github.com/octo/hello");
     expect(link.getAttribute("rel")).toBe("noopener noreferrer");
+    expect(link.getAttribute("target")).toBe("_blank");
+    expect(link.lastElementChild?.className).toBe("sr-only");
+    expect(link.lastElementChild?.textContent).toBe(" (opens in new tab)");
     expect(getRepoStats).toHaveBeenCalledWith("octo/hello");
   });
 

@@ -1,0 +1,110 @@
+// @vitest-environment happy-dom
+import { cleanup, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { imageMedia, projectCard } from "@tests/site-fixtures";
+
+const notFound = vi.hoisted(() => vi.fn());
+const getPublishedProject = vi.hoisted(() => vi.fn());
+
+vi.mock("next/navigation", () => ({ notFound }));
+vi.mock("@/env", () => ({ env: { PUBLIC_MEDIA_BASE_URL: "https://cdn.example.com" } }));
+vi.mock("@/features/projects/repository", () => ({ getPublishedProject }));
+vi.mock("@/features/github/components/repo-stats-badge", () => ({
+  RepoStatsBadge: ({ repo }: { repo: string }) => <span data-testid="repo-stats">{repo}</span>,
+}));
+
+// happy-dom would try to load a real iframe and log errors.
+vi.mock("@/components/site/video-embed", () => ({
+  VideoEmbed: ({ src, title }: { src: string; title: string }) => (
+    <div data-testid="video" data-src={src} title={title} />
+  ),
+}));
+
+import ProjectPage, { generateMetadata } from "./page";
+
+const NOT_FOUND = new Error("NEXT_HTTP_ERROR_FALLBACK;404");
+
+const detail = {
+  ...projectCard(),
+  githubRepo: "ada/ledgerline",
+  liveUrl: "https://ledgerline.dev",
+  demoEmbedUrl: "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ",
+  bodyHtml: "<p>How it works.</p>",
+  screenshots: [{ media: imageMedia({ id: "s1", alt: "" }), caption: "The dashboard" }],
+  thumbnail: imageMedia({ alt: "" }),
+};
+
+const params = (slug: string) => ({ params: Promise.resolve({ slug }) });
+
+afterEach(cleanup);
+
+describe("Project page", () => {
+  beforeEach(() => {
+    notFound.mockReset().mockImplementation(() => {
+      throw NOT_FOUND;
+    });
+    getPublishedProject.mockReset().mockResolvedValue(detail);
+  });
+
+  it("calls notFound for a draft, unknown or invalid slug (the repository returns null)", async () => {
+    getPublishedProject.mockResolvedValue(null);
+    await expect(ProjectPage(params("draft-project"))).rejects.toBe(NOT_FOUND);
+    expect(getPublishedProject).toHaveBeenCalledWith("draft-project");
+    expect(notFound).toHaveBeenCalledTimes(1);
+  });
+
+  it("calls notFound from generateMetadata as well", async () => {
+    getPublishedProject.mockResolvedValue(null);
+    await expect(generateMetadata(params("nope"))).rejects.toBe(NOT_FOUND);
+  });
+
+  it("titles the page with the Project and describes it with the tagline", async () => {
+    await expect(generateMetadata(params("ledgerline"))).resolves.toEqual({
+      title: "Ledgerline",
+      description: "Self-hosted invoicing with Stripe sync",
+    });
+  });
+
+  it("renders the title, links, repo stats, demo, write-up, stack and screenshots", async () => {
+    const { container } = render(await ProjectPage(params("ledgerline")));
+    expect(screen.getAllByRole("heading", { level: 1 }).map((h) => h.textContent)).toEqual([
+      "Ledgerline",
+    ]);
+    const live = screen.getByRole("link", { name: /Live site/ });
+    expect(live.getAttribute("href")).toBe("https://ledgerline.dev");
+    expect(live.getAttribute("rel")).toBe("noopener noreferrer");
+    expect(screen.getByRole("link", { name: /Source on GitHub/ }).getAttribute("href")).toBe(
+      "https://github.com/ada/ledgerline",
+    );
+    expect(screen.getByTestId("repo-stats").textContent).toBe("ada/ledgerline");
+    const video = screen.getByTestId("video");
+    expect(video.getAttribute("data-src")).toBe(detail.demoEmbedUrl);
+    expect(video.getAttribute("title")).toBe("Ledgerline demo video");
+    expect(container.querySelector(".prose")?.innerHTML).toBe("<p>How it works.</p>");
+    expect(screen.getByRole("img", { name: "Ledgerline" })).toBeTruthy();
+    expect(screen.getByRole("img", { name: "The dashboard" })).toBeTruthy();
+    expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual([
+      "Demo",
+      "Tech stack",
+      "Screenshots",
+    ]);
+  });
+
+  it("leaves out optional parts the Project does not have", async () => {
+    getPublishedProject.mockResolvedValue({
+      ...detail,
+      githubRepo: null,
+      liveUrl: null,
+      demoEmbedUrl: null,
+      bodyHtml: null,
+      screenshots: [],
+      skills: [],
+      thumbnail: null,
+    });
+    const { container } = render(await ProjectPage(params("ledgerline")));
+    expect(screen.queryByTestId("repo-stats")).toBeNull();
+    expect(screen.queryAllByRole("link")).toEqual([]);
+    expect(container.querySelector("[data-testid=video], .prose, img")).toBeNull();
+    expect(screen.queryAllByRole("heading", { level: 2 })).toEqual([]);
+  });
+});

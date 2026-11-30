@@ -1,11 +1,12 @@
 import { Container } from "@/components/site/container";
 import { SiteFooter } from "@/components/site/site-footer";
 import { SiteHeader } from "@/components/site/site-header";
+import { loadOwnerName } from "@/features/profile/owner-name";
 
-// Placeholder until Task 14 reads the Owner's name from the Profile.
-const OWNER_NAME = "Portfolio";
+export const dynamic = "force-dynamic";
 
-export default function SiteLayout({ children }: { children: React.ReactNode }) {
+export default async function SiteLayout({ children }: { children: React.ReactNode }) {
+  const ownerName = await loadOwnerName();
   return (
     <>
       <a
@@ -14,11 +15,11 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
       >
         Skip to content
       </a>
-      <SiteHeader ownerName={OWNER_NAME} />
+      <SiteHeader ownerName={ownerName} />
       <main id="main" className="flex-1 pt-16 sm:pt-24">
         <Container>{children}</Container>
       </main>
-      <SiteFooter ownerName={OWNER_NAME} />
+      <SiteFooter ownerName={ownerName} />
     </>
   );
 }
