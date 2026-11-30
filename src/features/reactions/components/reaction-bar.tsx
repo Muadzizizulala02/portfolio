@@ -43,7 +43,7 @@ type ReactionButtonProps = {
   onToggle: (emoji: Emoji) => void;
 };
 
-export function ReactionButton({ emoji, count, pressed, busy, onToggle }: ReactionButtonProps) {
+function ReactionButton({ emoji, count, pressed, busy, onToggle }: ReactionButtonProps) {
   const label = `React with ${EMOJI_LABEL[emoji]}, ${count} ${count === 1 ? "reaction" : "reactions"}`;
   return (
     <button
