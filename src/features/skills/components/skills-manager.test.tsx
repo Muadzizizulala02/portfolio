@@ -93,6 +93,7 @@ describe("SkillsManager", () => {
     });
     renderManager();
     await click("Delete Frameworks");
+    await click("Confirm delete");
 
     expect(actions.deleteCategory).toHaveBeenCalledWith("c1");
     const alert = await within(section("Frameworks")).findByRole("alert");
@@ -102,6 +103,7 @@ describe("SkillsManager", () => {
   it("announces a deleted skill", async () => {
     renderManager();
     await click("Delete React");
+    await click("Confirm delete");
     expect(actions.deleteSkill).toHaveBeenCalledWith("s2");
     await waitFor(() => expect(screen.getByText("Deleted React.")).toBeTruthy());
   });

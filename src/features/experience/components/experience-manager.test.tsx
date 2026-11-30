@@ -61,6 +61,9 @@ describe("ExperienceManager", () => {
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Delete Engineer at Acme" }));
     });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Confirm delete" }));
+    });
     expect(deleteExperience).toHaveBeenCalledWith("1");
     await waitFor(() =>
       expect(screen.getByRole("status").textContent).toBe("Deleted Engineer at Acme."),
@@ -72,6 +75,9 @@ describe("ExperienceManager", () => {
     renderManager();
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Delete Engineer at Acme" }));
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Confirm delete" }));
     });
     const article = screen.getByRole("article", { name: "Engineer at Acme" });
     expect((await within(article).findByRole("alert")).textContent).toBe("Something went wrong.");
