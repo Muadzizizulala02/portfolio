@@ -4,12 +4,10 @@ import { cache, Suspense } from "react";
 import { MarkdownBody } from "@/components/markdown-body";
 import { SimpleIcon } from "@/components/simple-icon";
 import { ExternalLink } from "@/components/site/external-link";
-import { PROJECT_IMAGE } from "@/components/site/fit-screen";
 import { ScreenshotGallery } from "@/components/site/screenshot-gallery";
 import { Section } from "@/components/site/section";
 import { VideoEmbed } from "@/components/site/video-embed";
 import { RepoStatsBadge } from "@/features/github/components/repo-stats-badge";
-import { MediaImage } from "@/features/media/components/media-image";
 import { MediaVideo } from "@/features/media/components/media-video";
 import { mediaUrl } from "@/features/media/url";
 import { getPublishedProject } from "@/features/projects/repository";
@@ -39,8 +37,8 @@ const linkClass = "text-[0.9375rem] text-accent underline-offset-4 hover:underli
 function ProjectLinks({ project }: { project: ProjectDetail }) {
   if (!project.liveUrl && !project.githubRepo) return null;
   return (
-    <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap gap-x-5 gap-y-2">
+    <div className="flex flex-col items-center gap-3">
+      <div className="flex flex-wrap justify-center gap-x-5 gap-y-2">
         {project.liveUrl ? (
           <ExternalLink href={project.liveUrl} className={linkClass}>
             Live site
@@ -77,7 +75,7 @@ function TechStack({ project }: { project: ProjectDetail }) {
   if (project.skills.length === 0) return null;
   return (
     <Section id="stack" title="Tech stack">
-      <ul className="flex flex-wrap gap-2">
+      <ul className="flex flex-wrap justify-center gap-2">
         {project.skills.map((skill) => (
           <li
             key={skill.id}
@@ -111,49 +109,22 @@ function Demo({ project }: { project: ProjectDetail }) {
   );
 }
 
-function ProjectMedia({ project }: { project: ProjectDetail }) {
-  return (
-    <div
-      data-project-column="media"
-      className="flex min-w-0 flex-col gap-8 lg:[&>section:first-child]:border-t-0 lg:[&>section:first-child]:pt-0"
-    >
-      {project.thumbnail ? (
-        <MediaImage
-          media={project.thumbnail}
-          sizes="(min-width: 1024px) 50vw, 100vw"
-          alt={project.thumbnail.alt || project.title}
-          className={PROJECT_IMAGE}
-        />
-      ) : null}
-      <Demo project={project} />
-      {project.screenshots.length > 0 ? (
-        <Section id="screenshots" title="Screenshots">
-          <ScreenshotGallery screenshots={project.screenshots} title={project.title} />
-        </Section>
-      ) : null}
-    </div>
-  );
-}
-
 export default async function ProjectPage({ params }: ProjectPageProps) {
   const project = await loadProject((await params).slug);
   if (!project) notFound();
-  const hasMedia = Boolean(
-    project.thumbnail ||
-    project.demoVideo ||
-    project.demoEmbedUrl ||
-    project.screenshots.length > 0,
-  );
   return (
-    <article className={`grid gap-8 ${hasMedia ? "lg:grid-cols-2 lg:gap-16" : ""}`}>
-      <div data-project-column="text" className="flex min-w-0 flex-col gap-8">
-        <ProjectHeader project={project} />
-        {project.bodyHtml ? (
-          <MarkdownBody html={project.bodyHtml} className="prose max-w-[35rem]" />
-        ) : null}
-        <TechStack project={project} />
-      </div>
-      {hasMedia ? <ProjectMedia project={project} /> : null}
+    <article className="mx-auto flex w-full max-w-4xl flex-col gap-8 text-center">
+      <ProjectHeader project={project} />
+      {project.bodyHtml ? (
+        <MarkdownBody html={project.bodyHtml} className="prose mx-auto max-w-[35rem] text-left" />
+      ) : null}
+      <TechStack project={project} />
+      <ScreenshotGallery
+        cover={project.thumbnail}
+        screenshots={project.screenshots}
+        title={project.title}
+      />
+      <Demo project={project} />
     </article>
   );
 }

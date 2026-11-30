@@ -96,29 +96,30 @@ describe("Project page", () => {
     expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual([
       "Tech stack",
       "Demo",
-      "Screenshots",
     ]);
   });
 
-  it("puts the text in one column and the media in the other", async () => {
+  it("centers the page in one column", async () => {
     const { container } = render(await ProjectPage(params("ledgerline")));
-    const column = (name: string) => container.querySelector(`[data-project-column='${name}']`)!;
-    expect(column("text").querySelector("h1, .prose")).toBeTruthy();
-    expect(column("text").querySelector("img, [data-testid=video]")).toBeNull();
-    expect(column("media").querySelectorAll("img, [data-testid=video]")).toHaveLength(3);
-    expect(container.querySelector("article")!.className).toContain("lg:grid-cols-2");
+    const article = container.querySelector("article")!;
+    expect(article.className).toContain("mx-auto");
+    expect(article.className).not.toContain("grid-cols-2");
   });
 
-  it("uses the full width for a Project without any media", async () => {
-    getPublishedProject.mockResolvedValue({
-      ...detail,
-      thumbnail: null,
-      demoEmbedUrl: null,
-      screenshots: [],
-    });
-    const { container } = render(await ProjectPage(params("ledgerline")));
-    expect(container.querySelector("[data-project-column='media']")).toBeNull();
-    expect(container.querySelector("article")!.className).not.toContain("lg:grid-cols-2");
+  it("shows the thumbnail as the first slide of the screenshot slider", async () => {
+    render(await ProjectPage(params("ledgerline")));
+    const slider = screen.getByRole("list", { name: "Screenshots" });
+    expect([...slider.querySelectorAll("img")].map((img) => img.alt)).toEqual([
+      "Ledgerline",
+      "The dashboard",
+    ]);
+  });
+
+  it("shows the thumbnail in the slider even without screenshots", async () => {
+    getPublishedProject.mockResolvedValue({ ...detail, screenshots: [] });
+    render(await ProjectPage(params("ledgerline")));
+    expect(screen.getByRole("img", { name: "Ledgerline" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Next slide" })).toBeNull();
   });
 
   it("plays an uploaded demo video instead of the linked one", async () => {

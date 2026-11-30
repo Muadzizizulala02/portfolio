@@ -5,22 +5,28 @@ import { PROJECT_IMAGE } from "./fit-screen";
 
 type Screenshot = { media: Media; caption: string };
 
-export function ScreenshotGallery({
-  screenshots,
-  title,
-}: {
+type ScreenshotGalleryProps = {
+  cover: Media | null;
   screenshots: readonly Screenshot[];
   title: string;
-}) {
-  if (screenshots.length === 0) return null;
+};
+
+export function ScreenshotGallery({ cover, screenshots, title }: ScreenshotGalleryProps) {
+  const shots = screenshots.map(({ media, caption }, index) => ({
+    media,
+    caption,
+    alt: media.alt || caption || `${title} screenshot ${index + 1}`,
+  }));
+  const slides = cover ? [{ media: cover, caption: "", alt: cover.alt || title }, ...shots] : shots;
+  if (slides.length === 0) return null;
   return (
     <Carousel label="Screenshots">
-      {screenshots.map(({ media, caption }, index) => (
+      {slides.map(({ media, caption, alt }) => (
         <figure key={media.id} className="flex flex-col gap-2">
           <MediaImage
             media={media}
-            sizes="(min-width: 1024px) 50vw, 100vw"
-            alt={media.alt || caption || `${title} screenshot ${index + 1}`}
+            sizes="(min-width: 960px) 896px, 100vw"
+            alt={alt}
             className={PROJECT_IMAGE}
           />
           {caption ? <figcaption className="text-sm text-muted">{caption}</figcaption> : null}
