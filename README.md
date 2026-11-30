@@ -21,7 +21,7 @@ pnpm dev                         # http://localhost:3000
 
 ## Vercel setup
 
-1. **Import the repo** in Vercel. `vercel.json` sets the build command to `node scripts/migrate.mjs && pnpm build`, so every deploy applies pending migrations first. Vercel builds migrate over Neon's unpooled URL (`DATABASE_URL_UNPOOLED`, falling back to `DATABASE_URL`), while the running app uses the pooled `DATABASE_URL`. If both are missing the migration step exits non-zero and the build fails.
+1. **Import the repo** in Vercel. `vercel.json` sets the build command to `node scripts/migrate.mjs && pnpm build`, so every deploy applies pending migrations first. Vercel builds migrate over Neon's unpooled URL (`DATABASE_URL_UNPOOLED`, falling back to `DATABASE_URL`), while the running app uses the pooled `DATABASE_URL`. If both are missing the migration step exits non-zero and the build fails. Migrations run before `pnpm build` and the old deployment keeps serving until the new one is live, so they must be additive (expand-only): never drop or rename a column in the same deploy that stops using it.
 2. **Neon.** Add Neon from the Vercel marketplace and turn on branch-per-preview. Each preview then gets its own database branch, so a preview build never migrates the production database. Do not point Preview at the production `DATABASE_URL`.
 3. **R2 buckets.** Create three: prod media, dev media and backups.
    - Backups: add a lifecycle rule that deletes objects after 14 days.
@@ -62,6 +62,7 @@ pnpm dev                         # http://localhost:3000
 ### Behaviours that are expected
 
 - **Reactions return 403 on Vercel preview URLs.** The Reactions endpoint only accepts requests whose `Origin` equals `SITE_URL`, and a preview has a different origin. Admin sign-in also fails there, because the OAuth callback is registered for `SITE_URL` only. Test both on production.
+- **Caching.** An unpublished or deleted Post can stay in the RSS feed, and keep its OG card on the CDN, for up to about 10 minutes (`s-maxage=600`).
 - **Watch the first CI run after pushing.** The e2e job's fresh-database path (create `portfolio_e2e`, migrate, seed) has never run in CI, so expect to fix something small there. The image is only pushed to GHCR from `main` after `verify` and `e2e` both pass.
 
 ## Moving to the private server
@@ -89,7 +90,7 @@ Only one host is live at a time. The move is a data copy plus env changes.
 5. **Update the external pieces.** If the hostname changes, change the GitHub OAuth app's callback URL to `https://<SITE_DOMAIN>/api/auth/callback/github`, and change the prod media bucket's CORS `AllowedOrigins` to the new origin. If the hostname is unchanged, both stay as they are.
 6. **Switch DNS** to the server (lower the TTL a day earlier). Caddy gets its certificate on the first requests after DNS points at it; watch `docker compose logs caddy`. Then check `https://<SITE_DOMAIN>/api/health` returns `db: "ok"` and sign in at `/admin`. Pause the Vercel project once happy.
 
-**Rollback.** Set `APP_IMAGE` back to the previous commit tag and run `docker compose --profile prod up -d`. Migrations only move forward, so if the bad release added one, restore the latest dump instead of just swapping the image.
+**Rollback.** Older `:<sha>` tags exist for each `main` push. Set `APP_IMAGE` back to the previous commit tag and run `docker compose --profile prod up -d`. Migrations only move forward, so if the bad release added one, restore the latest dump instead of just swapping the image.
 
 ### Server notes
 
