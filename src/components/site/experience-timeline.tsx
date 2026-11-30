@@ -13,7 +13,7 @@ function CompanyLogo({ company, logo }: { company: string; logo: Media | undefin
   return (
     <span className="font-display grid size-12 shrink-0 place-items-center overflow-hidden rounded-full border bg-surface text-lg font-bold">
       {logo ? (
-        <MediaImage media={logo} sizes="48px" alt="" className="size-full object-cover" />
+        <MediaImage media={logo} sizes="48px" alt="" className="size-full object-contain p-1.5" />
       ) : (
         <span aria-hidden="true">{company.charAt(0)}</span>
       )}

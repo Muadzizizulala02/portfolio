@@ -48,7 +48,14 @@ function ExperienceSection({
   return (
     <div data-home-section="experience">
       <Section id="experience" title="Experience">
-        <ExperienceTimeline experiences={experiences} logos={logos} />
+        <div
+          role="group"
+          aria-labelledby="experience-title"
+          tabIndex={0}
+          className="lg:max-h-[26rem] lg:overflow-y-auto lg:pr-4"
+        >
+          <ExperienceTimeline experiences={experiences} logos={logos} />
+        </div>
       </Section>
     </div>
   );

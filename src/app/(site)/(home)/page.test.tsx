@@ -138,6 +138,14 @@ describe("Home page", () => {
     expect(sectionsIn("work")).toEqual(["experience", "projects"]);
   });
 
+  it("keeps a long Experience list in a keyboard-scrollable area", async () => {
+    await renderHome();
+    const area = screen.getByRole("group", { name: "Experience" });
+    expect(area.getAttribute("tabindex")).toBe("0");
+    expect(area.classList.contains("lg:overflow-y-auto")).toBe(true);
+    expect(area.textContent).toContain("Northwind Labs");
+  });
+
   it("skips the contribution graph when no GitHub username is configured", async () => {
     repo.githubUsername.mockReturnValue(null);
     const { container } = await renderHome();
