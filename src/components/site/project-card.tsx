@@ -2,6 +2,7 @@ import Link from "next/link";
 import { SimpleIcon } from "@/components/simple-icon";
 import { MediaImage } from "@/features/media/components/media-image";
 import type { ProjectCard as ProjectCardData } from "@/features/projects/schema";
+import { DetailPending } from "./detail-pending";
 
 type ProjectCardProps = {
   project: ProjectCardData;
@@ -55,6 +56,7 @@ export function ProjectCard({ project, headingLevel = 3 }: ProjectCardProps) {
           </ul>
         ) : null}
       </span>
+      <DetailPending />
     </Link>
   );
 }

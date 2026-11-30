@@ -2,6 +2,7 @@ import Link from "next/link";
 import { MediaImage } from "@/features/media/components/media-image";
 import type { PostCard as PostCardData } from "@/features/posts/schema";
 import { formatDate } from "@/lib/date";
+import { DetailPending } from "./detail-pending";
 
 type PostCardProps = {
   post: PostCardData;
@@ -42,6 +43,7 @@ export function PostCard({ post, headingLevel = 3 }: PostCardProps) {
       </Heading>
       <span className="text-[0.9375rem] leading-relaxed text-muted">{post.excerpt}</span>
       <PostMeta post={post} />
+      <DetailPending />
     </Link>
   );
 }

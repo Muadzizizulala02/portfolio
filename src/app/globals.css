@@ -89,6 +89,16 @@
   }
 }
 
+/* The delay keeps a fast navigation from flashing the skeleton. */
+.delayed-appear {
+  animation: appear 150ms ease 120ms both;
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
 /* Levels step lightness toward the accent so they stay distinct in grayscale. */
 .contribution-cell {
   fill: var(--border);
