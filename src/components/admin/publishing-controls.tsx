@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
 import type { ActionResult } from "@/lib/action-result";
+import { ConfirmDelete } from "./confirm-delete";
 import { useUnsavedChanges } from "./unsaved-changes";
 import { useRunAction } from "./use-run-action";
 
@@ -21,35 +22,6 @@ type PublishingControlsProps = {
 const buttonClass = "rounded border px-4 py-2";
 
 const UNSAVED_NOTE = "Save your changes before publishing.";
-
-type DeleteControlsProps = { noun: string; pending: boolean; onDelete: () => void };
-
-function DeleteControls({ noun, pending, onDelete }: DeleteControlsProps) {
-  const [confirming, setConfirming] = useState(false);
-
-  if (!confirming) {
-    return (
-      <button type="button" className={buttonClass} onClick={() => setConfirming(true)}>
-        Delete {noun}
-      </button>
-    );
-  }
-  return (
-    <>
-      <button
-        type="button"
-        className={`${buttonClass} border-red-700 text-red-700`}
-        disabled={pending}
-        onClick={onDelete}
-      >
-        Confirm delete
-      </button>
-      <button type="button" className={buttonClass} onClick={() => setConfirming(false)}>
-        Keep {noun}
-      </button>
-    </>
-  );
-}
 
 type StatusToggleProps = { publishing: boolean; pending: boolean; onToggle: () => void };
 
@@ -86,7 +58,7 @@ function Feedback({ notice, error }: { notice: string; error: string | null }) {
     <>
       <p role="status">{notice}</p>
       {error ? (
-        <p role="alert" className="text-red-700">
+        <p role="alert" className="text-danger">
           {error}
         </p>
       ) : null}
@@ -124,10 +96,12 @@ export function PublishingControls({
       </p>
       <div className="flex flex-wrap gap-3">
         <StatusToggle publishing={publishing} pending={pending} onToggle={toggleStatus} />
-        <DeleteControls
-          noun={noun}
+        <ConfirmDelete
+          subject={noun}
+          triggerText={`Delete ${noun}`}
+          className={buttonClass}
           pending={pending}
-          onDelete={() =>
+          onConfirm={() =>
             run(
               () => remove(id),
               () => router.push(listHref),

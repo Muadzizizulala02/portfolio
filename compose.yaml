@@ -4,6 +4,8 @@ x-app: &app
   env_file: .env
   environment:
     DATABASE_URL: postgres://${POSTGRES_USER:-portfolio}:${POSTGRES_PASSWORD:-portfolio}@db:5432/${POSTGRES_DB:-portfolio}
+    # Empty on purpose: a server .env carrying Neon's unpooled URL would otherwise send migrate to Neon (scripts/migrate.mjs treats empty as unset).
+    DATABASE_URL_UNPOOLED: ""
 
 services:
   db:
@@ -13,8 +15,6 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-portfolio}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-portfolio}
       POSTGRES_DB: ${POSTGRES_DB:-portfolio}
-    ports:
-      - "127.0.0.1:5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -36,6 +36,12 @@ services:
     <<: *app
     profiles: ["prod"]
     restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/api/health"]
+      interval: 10s
+      timeout: 5s
+      start_period: 20s
+      retries: 5
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -59,7 +65,8 @@ services:
       - caddy_data:/data
       - caddy_config:/config
     depends_on:
-      - app
+      app:
+        condition: service_healthy
 
   backup:
     image: postgres:17-alpine
@@ -71,6 +78,10 @@ services:
       PGUSER: ${POSTGRES_USER:-portfolio}
       PGPASSWORD: ${POSTGRES_PASSWORD:-portfolio}
       PGDATABASE: ${POSTGRES_DB:-portfolio}
+      BACKUP_DIR: ${BACKUP_DIR:-/backups}
+      BACKUP_INTERVAL_SECONDS: ${BACKUP_INTERVAL_SECONDS:-86400}
+      BACKUP_RETRY_SECONDS: ${BACKUP_RETRY_SECONDS:-300}
+      BACKUP_MAX_ATTEMPTS: ${BACKUP_MAX_ATTEMPTS:-3}
     volumes:
       - ./docker/backup.sh:/backup.sh:ro
       - backups:/backups

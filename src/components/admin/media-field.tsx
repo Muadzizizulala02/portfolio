@@ -52,7 +52,11 @@ export function MediaField({
       <input type="hidden" name={name} value={media?.id ?? ""} />
       {showCurrent ? <CurrentMedia media={media} noun={noun} baseUrl={publicBaseUrl} /> : null}
       {media ? (
-        <button type="button" className="self-start rounded border px-2 py-1" onClick={() => onChange(null)}>
+        <button
+          type="button"
+          className="self-start rounded border px-2 py-1"
+          onClick={() => onChange(null)}
+        >
           Remove {noun}
         </button>
       ) : null}
@@ -64,7 +68,7 @@ export function MediaField({
         alt={alt}
       />
       {errors.length > 0 ? (
-        <ul role="alert" className="text-sm text-red-700">
+        <ul role="alert" className="text-sm text-danger">
           {errors.map((message) => (
             <li key={message}>{message}</li>
           ))}

@@ -25,6 +25,7 @@ export async function RepoStatsBadge({ repo }: { repo: string }) {
       </span>
       {stats.language ? <span>{stats.language}</span> : null}
       <time dateTime={stats.pushedAt.toISOString()}>Updated {formatDate(stats.pushedAt)}</time>
+      <span className="sr-only"> (opens in new tab)</span>
     </a>
   );
 }

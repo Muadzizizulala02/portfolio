@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { withTestDb } from "@tests/test-db";
 import { rateLimits, reactions } from "@/db/schema";
 import { createPost } from "@/features/posts/repository";
@@ -286,6 +286,12 @@ describe("POST /api/posts/:slug/reactions", () => {
   });
 
   describe("rate limiting", () => {
+    // Windows are wall-clock minutes; a slow suite crossing a minute boundary resets the count mid-test.
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ["Date"] });
+      vi.setSystemTime(new Date("2026-01-01T00:00:10.000Z"));
+    });
+
     it("buckets IPv6 clients by /64 so rotating addresses does not help", () =>
       withTestDb(async () => {
         await publish("hello");

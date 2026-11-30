@@ -1,3 +1,5 @@
+import { ConfirmDelete } from "./confirm-delete";
+
 type RowActionsProps = {
   subject: string;
   editLabel?: string;
@@ -28,18 +30,15 @@ export function RowActions({
         >
           {editLabel}
         </button>
-        <button
-          type="button"
+        <ConfirmDelete
+          subject={subject}
           className={buttonClass}
-          aria-label={`Delete ${subject}`}
-          disabled={pending}
-          onClick={onDelete}
-        >
-          Delete
-        </button>
+          pending={pending}
+          onConfirm={onDelete}
+        />
       </div>
       {error ? (
-        <p role="alert" className="text-sm text-red-700">
+        <p role="alert" className="text-sm text-danger">
           {error}
         </p>
       ) : null}

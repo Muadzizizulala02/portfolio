@@ -48,7 +48,7 @@ export function SkillRow({ skill, categories, iconMedia, publicBaseUrl, onNotice
       <p className="font-medium">{skill.name}</p>
       {skill.note ? <p className="text-sm">{skill.note}</p> : null}
       {skill.url ? <p className="text-sm break-all">{skill.url}</p> : null}
-      <p className="text-sm text-neutral-600">{iconSummary(skill)}</p>
+      <p className="text-sm text-muted">{iconSummary(skill)}</p>
       <RowActions
         subject={skill.name}
         pending={pending}

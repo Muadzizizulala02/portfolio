@@ -57,7 +57,13 @@ function IconResults({ icons, value, onChoose }: IconResultsProps) {
   );
 }
 
-export function IconPicker({ name, value, onChange, search, label = "Search icons" }: IconPickerProps) {
+export function IconPicker({
+  name,
+  value,
+  onChange,
+  search,
+  label = "Search icons",
+}: IconPickerProps) {
   const inputId = useId();
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState<IconSummary>();

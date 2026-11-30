@@ -1,26 +1,215 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --bg: #fafafa;
+  --surface: #ffffff;
+  --fg: #232326;
+  --muted: #5f5f66;
+  --border: #e3e3e6;
+  --accent: #9c5300;
+  --accent-fg: #ffffff;
+  --danger: #b42318;
+  --danger-fg: #ffffff;
+  --ring: var(--accent);
+  color-scheme: light;
+}
+
+.dark {
+  --bg: #161618;
+  --surface: #1e1e21;
+  --fg: #ededef;
+  --muted: #a0a0a8;
+  --border: #2e2e33;
+  --accent: #f2b544;
+  --accent-fg: #1d1300;
+  --danger: #ff8a7a;
+  --danger-fg: #2a0a05;
+  --ring: var(--accent);
+  color-scheme: dark;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-border: var(--border);
+  --color-accent: var(--accent);
+  --color-accent-fg: var(--accent-fg);
+  --color-danger: var(--danger);
+  --color-danger-fg: var(--danger-fg);
+  --color-ring: var(--ring);
+  --font-sans: var(--font-bricolage), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, monospace;
+  --text-display: 3rem;
+  --text-display--line-height: 1.02;
+  --text-display--letter-spacing: -0.035em;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer base {
+  *,
+  ::before,
+  ::after {
+    border-color: var(--border);
+  }
+
+  body {
+    background-color: var(--bg);
+    color: var(--fg);
+  }
+
+  ::selection {
+    background-color: var(--accent);
+    color: var(--accent-fg);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* Headlines use the display optical size and a narrower width; body text keeps automatic opsz. */
+.font-display {
+  font-variation-settings:
+    "opsz" 96,
+    "wdth" 82;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+.contribution-graph {
+  max-width: 44rem;
+}
+
+/* Levels step lightness toward the accent so they stay distinct in grayscale. */
+.contribution-cell {
+  fill: var(--border);
+}
+.contribution-cell[data-level="1"] {
+  fill: color-mix(in oklab, var(--accent) 30%, var(--bg));
+}
+.contribution-cell[data-level="2"] {
+  fill: color-mix(in oklab, var(--accent) 55%, var(--bg));
+}
+.contribution-cell[data-level="3"] {
+  fill: color-mix(in oklab, var(--accent) 78%, var(--bg));
+}
+.contribution-cell[data-level="4"] {
+  fill: var(--accent);
+}
+
+/* renderMarkdown emits Shiki dual themes with defaultColor: false, so colors live in variables. */
+.shiki,
+.shiki span {
+  color: var(--shiki-light);
+  font-style: var(--shiki-light-font-style);
+  font-weight: var(--shiki-light-font-weight);
+  text-decoration: var(--shiki-light-text-decoration);
+}
+.dark .shiki,
+.dark .shiki span {
+  color: var(--shiki-dark);
+  font-style: var(--shiki-dark-font-style);
+  font-weight: var(--shiki-dark-font-weight);
+  text-decoration: var(--shiki-dark-text-decoration);
+}
+
+.prose {
+  font-size: 1.0625rem;
+  line-height: 1.7;
+  color: var(--fg);
+}
+.prose > * + * {
+  margin-top: 1.25em;
+}
+.prose > :first-child {
+  margin-top: 0;
+}
+.prose :where(h2, h3, h4) {
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+  margin-top: 2em;
+}
+.prose h2 {
+  font-size: 1.5rem;
+}
+.prose h3 {
+  font-size: 1.25rem;
+}
+.prose a {
+  text-decoration: underline;
+  text-decoration-color: var(--accent);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
+}
+.prose a:hover {
+  color: var(--accent);
+}
+.prose :where(ul, ol) {
+  padding-left: 1.25em;
+}
+.prose ul {
+  list-style: disc;
+}
+.prose ol {
+  list-style: decimal;
+}
+.prose li + li {
+  margin-top: 0.4em;
+}
+.prose li::marker {
+  color: var(--muted);
+}
+.prose blockquote {
+  border-left: 3px solid var(--accent);
+  padding-left: 1em;
+  color: var(--muted);
+}
+.prose hr {
+  border-top: 1px solid var(--border);
+  margin-block: 2.5em;
+}
+.prose :not(pre) > code {
+  font-family: var(--font-mono);
+  font-size: 0.875em;
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 0.25rem;
+  padding: 0.1em 0.35em;
+}
+.prose pre {
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  line-height: 1.6;
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  padding: 1rem 1.125rem;
+  overflow-x: auto;
+}
+.prose img {
+  border-radius: 0.5rem;
+}
+.prose table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9375rem;
+}
+.prose :where(th, td) {
+  border-bottom: 1px solid var(--border);
+  padding: 0.5em 0.75em 0.5em 0;
+  text-align: left;
 }

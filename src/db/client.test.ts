@@ -46,6 +46,14 @@ describe("db client", () => {
     expect(readDatabaseUrl).toHaveBeenCalledTimes(1);
   });
 
+  it("gives up on a connection attempt after five seconds", async () => {
+    const { db } = await import("@/db/client");
+    const pool = (db as unknown as { $client: { options: { connectionTimeoutMillis?: number } } })
+      .$client;
+
+    expect(pool.options.connectionTimeoutMillis).toBe(5000);
+  });
+
   it("reports idle pool errors without crashing the process", async () => {
     const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
     const { db } = await import("@/db/client");

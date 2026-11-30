@@ -49,6 +49,13 @@ describe("MarkdownEditor", () => {
     expect(screen.getByLabelText("Markdown preview").innerHTML).toContain("<p>ab</p>");
   });
 
+  it("renders the preview HTML inside the shared prose styles", async () => {
+    render(<MarkdownEditor name="bio" defaultValue="styled" />);
+    await advance(300);
+    const body = screen.getByLabelText("Markdown preview").querySelector(".prose");
+    expect(body?.innerHTML).toBe("<p>styled</p>");
+  });
+
   it("previews the default value on mount", async () => {
     render(<MarkdownEditor name="bio" defaultValue="start" />);
     await advance(300);

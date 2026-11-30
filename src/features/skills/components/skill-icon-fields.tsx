@@ -18,7 +18,7 @@ type SkillIconFieldsProps = {
 function FieldErrorList({ messages }: { messages?: readonly string[] }) {
   if (!messages?.length) return null;
   return (
-    <ul role="alert" className="text-sm text-red-700">
+    <ul role="alert" className="text-sm text-danger">
       {messages.map((message) => (
         <li key={message}>{message}</li>
       ))}
@@ -74,7 +74,7 @@ export function SkillIconFields({
         </button>
       ) : null}
       <FieldErrorList messages={errors.iconSlug} />
-      <p className="text-sm text-neutral-600">Or upload an image to use instead.</p>
+      <p className="text-sm text-muted">Or upload an image to use instead.</p>
       <MediaField
         name="iconMediaId"
         kind="image"

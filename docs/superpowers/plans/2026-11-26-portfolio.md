@@ -23,7 +23,7 @@
 - Slug regex: `^[a-z0-9]+(?:-[a-z0-9]+)*$`.
 - Route handlers return `ApiResponse<T> = { success: boolean; data?: T; error?: string }`. Server actions return `ActionResult<T> = { success: true; data: T } | { success: false; error: string; fieldErrors?: Record<string, string[]> }`.
 - Validate every input with Zod. Every admin server action calls `requireOwner()` first. Never rely on middleware/proxy alone for auth.
-- Immutable updates only. No `console.log`. Functions under 50 lines, files under 400 lines (800 hard max). Comments only for non-obvious *why*.
+- Immutable updates only. No `console.log`. Functions under 50 lines, files under 400 lines (800 hard max). Comments only for non-obvious _why_.
 - Colocate tests: `*.test.ts(x)` for unit tests, `*.int.test.ts` for tests that need Postgres. E2E tests live in `e2e/`. Coverage threshold is 80% for lines, branches, functions and statements.
 - Commits use conventional format (`feat:`, `fix:`, `chore:`, `test:`, `ci:`, `docs:`), with **no AI attribution trailers or footers**. That's the Owner's standing rule and it overrides any default.
 - Env variables, all validated in `src/env.ts`: `DATABASE_URL`, `AUTH_SECRET`, `AUTH_GITHUB_ID`, `AUTH_GITHUB_SECRET`, `OWNER_GITHUB_ID`, `S3_ENDPOINT`, `S3_REGION` (default `auto`), `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_BUCKET`, `PUBLIC_MEDIA_BASE_URL`, `GITHUB_TOKEN`, `GITHUB_USERNAME`, `SITE_URL`.
@@ -41,11 +41,13 @@
 ### Task 1: Scaffold, env validation and test harness
 
 **Files:**
+
 - Create: the Next.js app via `pnpm create next-app@latest . --ts --tailwind --eslint --app --src-dir --import-alias "@/*" --use-pnpm`
 - Create: `src/env.ts`, `src/env.test.ts`, `vitest.config.ts`, `.prettierrc`, `.env.example`, `.gitignore` additions (`.env*` except `.env.example`)
 - Modify: `next.config.ts` (`output: "standalone"`, `images.unoptimized: true`), `tsconfig.json` (`strict: true`, `noUncheckedIndexedAccess: true`), `package.json` scripts
 
 **Interfaces:**
+
 - Produces: `env` (a typed, frozen object with every variable from Global Constraints), and `parseEnv(source: Record<string, string | undefined>): Env`, which throws listing the names of missing or invalid variables.
 - Scripts: `dev`, `build`, `start`, `lint`, `typecheck` (`tsc --noEmit`), `test` (`vitest run`), `test:cov` (`vitest run --coverage`), `e2e` (`playwright test`).
 
@@ -76,9 +78,11 @@ it("rejects a non-numeric OWNER_GITHUB_ID", () => {
 ### Task 2: Database schema, migrations and test database
 
 **Files:**
+
 - Create: `drizzle.config.ts`, `src/db/client.ts`, `src/db/schema/{media,profile,skills,experience,projects,posts,reactions,rate-limits,index}.ts`, `drizzle/` (generated), `scripts/migrate.mjs`, `tests/test-db.ts`, `src/db/schema.int.test.ts`, `compose.yaml` (only the `db` service at this stage)
 
 **Interfaces:**
+
 - Produces `db` (a Drizzle `NodePgDatabase<typeof schema>`) from `src/db/client.ts`, with one `pg.Pool` per process.
 - Produces tables (all ids are `uuid().defaultRandom()`, all timestamps are `timestamptz`):
   - `media`: `id`, `kind` (`"image" | "file"`), `key` (the storage prefix), `contentType`, `bytes`, `width?`, `height?`, `variantWidths` (`integer[]`), `alt` (default `""`), `createdAt`
@@ -115,10 +119,12 @@ it("blocks deleting a skill category that has skills", ...) // → throws FK vio
 ### Task 3: Docker image, Compose stack and CI
 
 **Files:**
+
 - Create: `Dockerfile`, `.dockerignore`, `Caddyfile`, `docker/backup.sh`, `src/db/health.ts`, `src/db/health.int.test.ts`, `src/app/api/health/route.ts`, `.github/workflows/ci.yml`
 - Modify: `compose.yaml`
 
 **Interfaces:**
+
 - Produces `checkDatabase(db): Promise<boolean>` in `src/db/health.ts` (`select 1` with a 2-second timeout, returning `false` on any error). It's injectable so it can be tested.
 - Produces `GET /api/health` → `200 { success: true, data: { db: "ok" } }`, or `503 { success: false, error: "database unreachable" }`.
 - Image: `ghcr.io/<owner>/portfolio:<sha>` and `:latest`. It listens on `3000` as the non-root `node` user, and its default command is `node server.js`. `scripts/migrate.mjs` and `drizzle/` are copied into it.
@@ -141,10 +147,12 @@ it("blocks deleting a skill category that has skills", ...) // → throws FK vio
 ### Task 4: Owner authentication
 
 **Files:**
+
 - Create: `src/lib/auth/config.ts`, `src/lib/auth/owner.ts`, `src/lib/auth/owner.test.ts`, `src/app/api/auth/[...nextauth]/route.ts`, `src/app/admin/(protected)/layout.tsx`, `src/app/admin/(protected)/page.tsx`, `src/app/admin/sign-in/page.tsx`
 - Every admin page in later tasks lives under `src/app/admin/(protected)/`. The sign-in page stays outside that group so it isn't guarded.
 
 **Interfaces:**
+
 - Produces `isOwner(githubId: string | number | undefined, ownerId: string): boolean`.
 - Produces `requireOwner(): Promise<OwnerSession>`, which redirects to `/admin/sign-in` when no Owner session exists. `OwnerSession = { githubId: string; name: string; image?: string }`.
 - Produces `auth`, `signIn` and `signOut` from Auth.js. The `signIn` callback returns `isOwner(profile.id, env.OWNER_GITHUB_ID)`. The `jwt` callback stores `githubId`.
@@ -173,9 +181,11 @@ it("requireOwner redirects when the session is not the owner", ...) // mock auth
 ### Task 5: Object storage and media
 
 **Files:**
+
 - Create: `src/lib/storage/types.ts`, `src/lib/storage/index.ts`, `src/lib/storage/s3.ts`, `src/lib/storage/s3.test.ts`, `src/lib/storage/memory.ts`, `src/features/media/{schema,repository,process-image,actions}.ts`, `src/features/media/process-image.test.ts`, `src/features/media/actions.int.test.ts`, `src/features/media/components/{media-image,media-upload}.tsx`
 
 **Interfaces:**
+
 - Produces this interface:
 
 ```ts
@@ -187,7 +197,8 @@ interface ObjectStorage {
 }
 ```
 
-  `s3Storage(env)` is the R2 implementation. `memoryStorage()` is for tests. `getStorage(): ObjectStorage` in `src/lib/storage/index.ts` is the only place that picks one: memory when `E2E=1`, S3 otherwise. Media actions call `getStorage()`, never an adapter directly.
+`s3Storage(env)` is the R2 implementation. `memoryStorage()` is for tests. `getStorage(): ObjectStorage` in `src/lib/storage/index.ts` is the only place that picks one: memory when `E2E=1`, S3 otherwise. Media actions call `getStorage()`, never an adapter directly.
+
 - Produces `type Media = typeof media.$inferSelect`, which all later tasks use.
 - Produces `requestUpload(input: { kind: "image" | "file"; contentType: string; bytes: number }): Promise<ActionResult<{ mediaId: string; uploadUrl: string }>>`, which validates the type and size limits from Global Constraints. Keys are `media/<mediaId>/original`.
 - Produces `finalizeUpload(mediaId: string, alt?: string): Promise<ActionResult<Media>>`. For images, it reads the original, writes `media/<mediaId>/<w>.webp` for each allowed width ≤ the original width (always at least the original width when it's below 320), and records `width`, `height` and `variantWidths`.
@@ -222,9 +233,11 @@ it("presigns PUT with content type and length", ...)
 ### Task 6: Content primitives (slug, markdown, read time, icons)
 
 **Files:**
+
 - Create: `src/lib/slug.ts`, `src/lib/markdown.ts`, `src/lib/read-time.ts`, `src/lib/icons.ts`, plus a `*.test.ts` for each, and `src/components/markdown-body.tsx`
 
 **Interfaces:**
+
 - Produces `slugify(title: string): string`, `isValidSlug(s: string): boolean`, and `slugSchema` (Zod).
 - Produces `renderMarkdown(md: string): Promise<string>`. The pipeline is `remark-parse → remark-gfm → remark-rehype → rehype-sanitize → @shikijs/rehype (themes github-dark/github-light) → rehype-stringify`.
 - Produces `readTimeMinutes(md: string): number`.
@@ -232,17 +245,17 @@ it("presigns PUT with content type and length", ...)
 
 - [ ] **Step 1: Write the failing tests:**
 
-```ts
+````ts
 expect(slugify("Hello, Wörld!  Next.js 16")).toBe("hello-world-next-js-16");
 expect(isValidSlug("-bad-")).toBe(false);
 expect(await renderMarkdown("<script>alert(1)</script>**hi**")).not.toContain("<script");
 expect(await renderMarkdown("```ts\nconst a = 1\n```")).toContain("shiki");
 expect(readTimeMinutes("")).toBe(1);
 expect(readTimeMinutes("word ".repeat(401))).toBe(3);
-expect(searchIcons("react").map(i => i.slug)).toContain("react");
+expect(searchIcons("react").map((i) => i.slug)).toContain("react");
 expect(searchIcons("").length).toBe(0);
 expect(iconSvgPath("not-a-real-icon")).toBeNull();
-```
+````
 
 - [ ] **Step 2:** Run them. Expected: FAIL.
 - [ ] **Step 3:** Implement. Sanitize must run **before** Shiki, because Shiki emits inline `style` attributes that the sanitizer would strip. `slugify` uses `normalize("NFKD")` and strips diacritics. `icons.ts` must only be imported server-side; the admin picker calls it through a server action.
@@ -254,10 +267,12 @@ expect(iconSvgPath("not-a-real-icon")).toBeNull();
 ### Task 7: Admin shell, Profile and social links
 
 **Files:**
+
 - Create: `src/features/profile/{schema,repository,actions}.ts`, `src/features/profile/repository.int.test.ts`, `src/features/profile/schema.test.ts`, `src/features/profile/components/{profile-form,social-links-editor,icon-picker}.tsx`, `src/components/admin/{admin-nav,sortable-list,form-field,markdown-editor}.tsx`, `src/app/admin/(protected)/profile/page.tsx`, `src/lib/reorder.ts`, `src/lib/reorder.test.ts`
 - Modify: `src/app/admin/(protected)/layout.tsx` (navigation for Profile, Skills, Experience, Projects, Posts, and sign-out)
 
 **Interfaces:**
+
 - Produces `getProfile(): Promise<Profile | null>` and `upsertProfile(input: ProfileInput): Promise<Profile>` (always `id = 1`).
 - Produces `listSocialLinks(): Promise<SocialLink[]>` (ordered by `position`), `saveSocialLinks(links: SocialLinkInput[]): Promise<SocialLink[]>` (replaces the whole list in one transaction, with `position` = array index), and the `searchIconsAction(query)` server action.
 - Produces `reorder<T extends { id: string }>(items: readonly T[], fromIndex: number, toIndex: number): T[]`, which returns a new array.
@@ -286,10 +301,12 @@ it("profile actions reject a non-owner", ...) // requireOwner mocked to throw �
 ### Task 8: Skills, Skill Categories and Experience
 
 **Files:**
+
 - Create: `src/features/skills/{schema,repository,actions}.ts`, `src/features/skills/repository.int.test.ts`, `src/features/skills/components/{category-form,skill-form}.tsx`, `src/app/admin/(protected)/skills/page.tsx`
 - Create: `src/features/experience/{schema,repository,actions}.ts`, `src/features/experience/repository.int.test.ts`, `src/features/experience/components/experience-form.tsx`, `src/app/admin/(protected)/experience/page.tsx`
 
 **Interfaces:**
+
 - Produces `listSkillsByCategory(): Promise<{ category: SkillCategory; skills: Skill[] }[]>`, plus `createCategory`, `renameCategory`, `deleteCategory(id): Promise<ActionResult<void>>`, `reorderCategories(ids: string[])`, `createSkill`, `updateSkill`, `deleteSkill` and `reorderSkills(categoryId, ids)`.
 - Produces `listExperiences(): Promise<Experience[]>`, ordered by `endDate desc nulls first, startDate desc`, plus `createExperience`, `updateExperience` and `deleteExperience`.
 - Validation: a Skill has an `iconSlug` or an `iconMediaId` or neither, never both. An Experience's `endDate` must be ≥ `startDate`.
@@ -314,9 +331,11 @@ it("rejects an experience ending before it starts", ...)
 ### Task 9: Projects
 
 **Files:**
+
 - Create: `src/features/projects/{schema,repository,actions,video-embed,github-repo}.ts`, plus tests `video-embed.test.ts`, `github-repo.test.ts`, `schema.test.ts`, `repository.int.test.ts`, `src/features/projects/components/{project-form,screenshot-editor,skill-multiselect}.tsx`, `src/app/admin/(protected)/projects/page.tsx`, `src/app/admin/(protected)/projects/[id]/page.tsx`
 
 **Interfaces:**
+
 - Produces `toEmbedUrl(url: string): string | null`, supporting `youtube.com/watch?v=`, `youtu.be/`, `youtube.com/shorts/` (→ `https://www.youtube-nocookie.com/embed/<id>`), `vimeo.com/<id>` (→ `https://player.vimeo.com/video/<id>`) and `loom.com/share/<id>` (→ `https://www.loom.com/embed/<id>`).
 - Produces `parseGithubRepo(input: string): string | null`, which accepts `owner/name` or any `https://github.com/owner/name[...]` and returns `owner/name`.
 - Produces `listPublishedProjects(opts?: { featuredOnly?: boolean }): Promise<ProjectCard[]>`, `getPublishedProject(slug): Promise<ProjectDetail | null>`, `listAllProjects(): Promise<ProjectCard[]>` (admin) and `getProjectForEdit(id)`.
@@ -347,9 +366,11 @@ it("saves tech stack skills and screenshots in order", ...)
 ### Task 10: Posts
 
 **Files:**
+
 - Create: `src/features/posts/{schema,repository,actions}.ts`, `src/features/posts/repository.int.test.ts`, `src/features/posts/schema.test.ts`, `src/features/posts/components/post-form.tsx`, `src/app/admin/(protected)/posts/page.tsx`, `src/app/admin/(protected)/posts/[id]/page.tsx`
 
 **Interfaces:**
+
 - Produces `listPublishedPosts(): Promise<PostCard[]>` (ordered by `publishedAt desc`), `getPublishedPost(slug): Promise<PostDetail | null>`, `listAllPosts()`, `getPostForEdit(id)`, `createPost`, `updatePost`, `deletePost` and `setPostStatus(id, status)`.
 - `PostCard = { id, slug, title, excerpt, cover: Media | null, publishedAt: Date, readTimeMinutes: number }`. `PostDetail = PostCard & { bodyHtml: string }`.
 - The first publish sets `publishedAt = now()` unless the Owner supplied one. The admin form can edit `publishedAt` once it's set.
@@ -374,9 +395,11 @@ it("rejects a duplicate slug with a field error, not a 500", ...) // fieldErrors
 ### Task 11: Reactions and rate limiting
 
 **Files:**
+
 - Create: `src/lib/rate-limit.ts`, `src/lib/rate-limit.int.test.ts`, `src/lib/client-ip.ts`, `src/lib/client-ip.test.ts`, `src/features/reactions/{emoji,schema,repository,visitor}.ts`, `src/features/reactions/repository.int.test.ts`, `src/app/api/posts/[slug]/reactions/route.ts`, `src/app/api/posts/[slug]/reactions/route.int.test.ts`, `src/features/reactions/components/reaction-bar.tsx`, `src/features/reactions/components/reaction-bar.test.tsx`
 
 **Interfaces:**
+
 - Produces `EMOJI = { thumbsup: "👍", heart: "❤️", fire: "🔥", tada: "🎉", thinking: "🤔" } as const` and `type Emoji = keyof typeof EMOJI`.
 - Produces `hitRateLimit(key: string, limit: number, windowSeconds: number): Promise<{ allowed: boolean; remaining: number }>`. It's a single `insert … on conflict (key, window_start) do update set count = count + 1 returning count`, and it deletes that key's rows older than one window.
 - Produces `clientIp(headers: Headers): string`: the first `x-forwarded-for` entry, falling back to `"unknown"`. Rate-limit keys are `react:<sha256(ip + AUTH_SECRET)>`, so raw IPs are never stored.
@@ -413,9 +436,11 @@ it("ReactionBar rolls back the optimistic count on 429", ...)            // jsdo
 ### Task 12: GitHub data
 
 **Files:**
+
 - Create: `src/features/github/{client,repo-stats,contributions}.ts`, `src/features/github/repo-stats.test.ts`, `src/features/github/contributions.test.ts`, `src/features/github/components/{repo-stats-badge,contribution-graph}.tsx`
 
 **Interfaces:**
+
 - Produces `getRepoStats(repo: string): Promise<RepoStats | null>`, with `RepoStats = { stars: number; language: string | null; pushedAt: Date; url: string }`. It calls REST `GET /repos/{repo}`.
 - Produces `getContributionCalendar(username: string): Promise<ContributionCalendar | null>`, with `ContributionCalendar = { total: number; weeks: { date: string; count: number; level: 0 | 1 | 2 | 3 | 4 }[][] }`. It calls the GraphQL `user.contributionsCollection.contributionCalendar` for the last 12 months. The GraphQL API requires `GITHUB_TOKEN`; use a fine-grained token with no extra scopes.
 - Both use `fetch(..., { next: { revalidate: 21600 } })` with `Authorization: Bearer ${GITHUB_TOKEN}` and a 5-second `AbortSignal.timeout`, and return `null` on any failure. They never throw.
@@ -442,10 +467,12 @@ it("ContributionGraph renders nothing when data is null", ...)
 ### Task 13: Design system and site shell (Owner checkpoint)
 
 **Files:**
+
 - Create: `src/app/(site)/layout.tsx`, `src/components/site/{site-header,site-footer,theme-toggle,container}.tsx`, `src/components/site/theme-toggle.test.tsx`
 - Modify: `src/app/globals.css` (design tokens as CSS variables, plus a Tailwind `@theme` mapping), `src/app/layout.tsx` (fonts via `next/font`, `ThemeProvider` from `next-themes` with `attribute="class"` and `defaultTheme="system"`)
 
 **Interfaces:**
+
 - Produces the tokens `--bg`, `--fg`, `--muted`, `--border`, `--accent` and `--accent-fg` for `.dark` and `:root`. Components use only these through Tailwind (`bg-bg`, `text-fg`…), never hard-coded colors.
 - Produces `<Container>` (a narrow reading width matching the reference) and a header nav: About · Projects · Blog.
 
@@ -460,9 +487,11 @@ it("ContributionGraph renders nothing when data is null", ...)
 ### Task 14: Public pages
 
 **Files:**
+
 - Create: `src/app/(site)/page.tsx`, `src/app/(site)/about/page.tsx`, `src/app/(site)/projects/page.tsx`, `src/app/(site)/projects/[slug]/page.tsx`, `src/app/(site)/blog/page.tsx`, `src/app/(site)/blog/[slug]/page.tsx`, `src/app/(site)/not-found.tsx`, `src/components/site/{hero,social-links,experience-timeline,project-card,post-card,skill-group,video-embed}.tsx`, plus a `*.test.tsx` for `experience-timeline`, `project-card` and `video-embed`
 
 **Interfaces:**
+
 - Consumes: `getProfile`, `listSocialLinks`, `listExperiences`, `listSkillsByCategory`, `listPublishedProjects`, `getPublishedProject`, `listPublishedPosts`, `getPublishedPost`, `getReactionSummary`, `<ContributionGraph>`, `<RepoStatsBadge>`, `<ReactionBar>`, `<MediaImage>` and `<SimpleIcon>`.
 - Detail pages call `notFound()` when the repository returns `null`. They use `generateStaticParams` with `dynamicParams = true` and rely on the admin actions' `revalidatePath` for freshness.
 - Home before a Profile exists: render a minimal "Portfolio coming soon" message, not an error.
@@ -484,10 +513,12 @@ it("VideoEmbed renders an iframe with the embed url and a title", ...)
 ### Task 15: SEO (metadata, sitemap, RSS, OG images)
 
 **Files:**
+
 - Create: `src/app/sitemap.ts`, `src/app/robots.ts`, `src/app/rss.xml/route.ts`, `src/app/(site)/blog/[slug]/opengraph-image.tsx`, `src/app/(site)/projects/[slug]/opengraph-image.tsx`, `src/lib/rss.ts`, `src/lib/rss.test.ts`, `src/app/sitemap.int.test.ts`
 - Modify: each public page (`generateMetadata` with title, description and canonical URL from `SITE_URL`)
 
 **Interfaces:**
+
 - Produces `buildRss(posts: PostCard[], site: { url: string; title: string; description: string }): string` (RSS 2.0).
 - `robots.ts` disallows `/admin` and `/api`.
 
@@ -506,10 +537,12 @@ it("sitemap includes published posts/projects and excludes drafts", ...)
 ### Task 16: End-to-end flows
 
 **Files:**
+
 - Create: `playwright.config.ts`, `e2e/global-setup.ts`, `e2e/helpers/owner-session.ts`, `e2e/visitor-reacts.spec.ts`, `e2e/owner-publishes-post.spec.ts`, `e2e/admin-guard.spec.ts`
 - Modify: `.github/workflows/ci.yml` (adds an `e2e` job: compose `db`, `pnpm build && pnpm start`, Playwright with Chromium, uploading traces when it fails)
 
 **Interfaces:**
+
 - `ownerSessionCookie(): Promise<{ name: string; value: string }>` mints an Auth.js JWT with `encode` from `@auth/core/jwt` using the test `AUTH_SECRET` and `githubId = OWNER_GITHUB_ID`. This is test-only code. **Don't add any test login provider to the app.**
 - `global-setup.ts` runs migrations against the e2e database and seeds a Profile and one published Post. The app runs with `E2E=1`, so `getStorage()` (Task 5) returns memory storage.
 
@@ -526,10 +559,12 @@ it("sitemap includes published posts/projects and excludes drafts", ...)
 ### Task 17: Vercel deployment, backups and runbook
 
 **Files:**
+
 - Create: `vercel.json` (`buildCommand: "node scripts/migrate.mjs && pnpm build"`), `.github/workflows/backup.yml`, `README.md`
 - Modify: `.env.example` (every variable with a one-line description)
 
 **Interfaces:**
+
 - `backup.yml`: `schedule: cron "0 3 * * *"` plus `workflow_dispatch`. It runs `pg_dump -Fc "$NEON_DATABASE_URL"` using the `postgres:17` client, then `aws s3 cp` to `s3://$R2_BACKUP_BUCKET/db/<UTC-timestamp>.dump` with `--endpoint-url $R2_ENDPOINT`. Secrets: `NEON_DATABASE_URL`, `R2_ENDPOINT`, `R2_BACKUP_ACCESS_KEY_ID`, `R2_BACKUP_SECRET_ACCESS_KEY` and `R2_BACKUP_BUCKET`. Fourteen-day retention comes from an R2 lifecycle rule on that bucket.
 
 - [ ] **Step 1:** Write `backup.yml`, then run it once with `workflow_dispatch` after the secrets are set. Expected: one `.dump` object in the backups bucket.

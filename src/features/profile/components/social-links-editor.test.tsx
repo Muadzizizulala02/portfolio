@@ -129,7 +129,9 @@ describe("SocialLinksEditor", () => {
   it("disables adding once the maximum is reached", () => {
     const many = Array.from({ length: 20 }, (_, i) => link(String(i), `Site${i}`));
     render(<SocialLinksEditor initialLinks={many} />);
-    expect((screen.getByRole("button", { name: "Add link" }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole("button", { name: "Add link" }) as HTMLButtonElement).disabled).toBe(
+      true,
+    );
   });
   describe("row errors after the rows change", () => {
     const failOnSecondUrl = () =>

@@ -6,6 +6,7 @@ import remarkGfm from "remark-gfm";
 import remarkParse from "remark-parse";
 import remarkRehype from "remark-rehype";
 import { unified } from "unified";
+import { rehypeDemoteHeadings } from "./markdown-headings";
 
 // Sanitize runs before Shiki because Shiki emits inline styles the sanitizer would strip.
 // lazy + empty langs loads grammars on demand; unknown languages fall back to plain text.
@@ -13,6 +14,7 @@ const processor = unified()
   .use(remarkParse)
   .use(remarkGfm)
   .use(remarkRehype)
+  .use(rehypeDemoteHeadings)
   .use(rehypeSanitize)
   .use(rehypeShiki, {
     themes: { light: "github-light", dark: "github-dark" },

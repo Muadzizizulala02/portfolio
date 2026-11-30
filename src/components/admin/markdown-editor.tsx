@@ -64,7 +64,11 @@ export function MarkdownEditor({
         {...aria}
       />
       <section aria-label="Markdown preview" className="rounded border p-2">
-        {preview.kind === "html" ? <MarkdownBody html={preview.html} /> : preview.text}
+        {preview.kind === "html" ? (
+          <MarkdownBody html={preview.html} className="prose" />
+        ) : (
+          preview.text
+        )}
       </section>
     </div>
   );

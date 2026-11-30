@@ -42,7 +42,7 @@ export function ProjectsManager({ projects }: ProjectsManagerProps) {
           Projects
         </h2>
         {error ? (
-          <p role="alert" className="text-red-700">
+          <p role="alert" className="text-danger">
             {error}
           </p>
         ) : null}

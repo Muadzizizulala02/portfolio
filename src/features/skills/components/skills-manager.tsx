@@ -26,7 +26,7 @@ export function SkillsManager({ groups, iconMedia, publicBaseUrl }: SkillsManage
     <div className="flex max-w-3xl flex-col gap-6">
       <p role="status">{notice}</p>
       {error ? (
-        <p role="alert" className="text-red-700">
+        <p role="alert" className="text-danger">
           {error}
         </p>
       ) : null}

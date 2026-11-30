@@ -4,6 +4,7 @@ import {
   createProject,
   getProjectForEdit,
   getPublishedProject,
+  getPublishedProjectPreview,
   listAllProjects,
   listPublishedProjects,
   reorderProjects,
@@ -21,6 +22,15 @@ vi.mock("@/db/client", async () => (await import("@tests/test-db")).mockDbClient
 
 describe("projects repository reads", () => {
   describe("public reads", () => {
+    it("getPublishedProjectPreview returns only title and tagline, and null for drafts and unknown slugs", () =>
+      withTestDb(async () => {
+        await publish("live", { title: "Live", tagline: "Tag", body: "secret body" });
+        await createProject(input({ slug: "secret", title: "Hidden" }));
+        expect(await getPublishedProjectPreview("live")).toEqual({ title: "Live", tagline: "Tag" });
+        expect(await getPublishedProjectPreview("secret")).toBeNull();
+        expect(await getPublishedProjectPreview("nope")).toBeNull();
+      }));
+
     it("getPublishedProject returns null for a draft and for an unknown slug", () =>
       withTestDb(async () => {
         await createProject(input({ slug: "secret" }));

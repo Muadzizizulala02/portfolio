@@ -54,7 +54,7 @@ function CategoryGroup({ group, selected, atLimit, onToggle }: CategoryGroupProp
   const headingId = `skill-group-${group.category.id}`;
   return (
     <div role="group" aria-labelledby={headingId}>
-      <p id={headingId} className="text-sm font-medium text-neutral-700">
+      <p id={headingId} className="text-sm font-medium text-fg">
         {group.category.name}
       </p>
       <ul className="flex flex-wrap gap-x-4 gap-y-1">
@@ -106,11 +106,11 @@ export function SkillMultiselect({
           onToggle={toggle}
         />
       ))}
-      <p role="status" className="text-sm text-neutral-600">
+      <p role="status" className="text-sm text-muted">
         {selected.size} of {MAX_SKILLS} selected
       </p>
       {errors.length > 0 ? (
-        <ul role="alert" className="text-sm text-red-700">
+        <ul role="alert" className="text-sm text-danger">
           {errors.map((message) => (
             <li key={message}>{message}</li>
           ))}

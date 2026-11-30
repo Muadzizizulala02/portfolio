@@ -227,6 +227,12 @@ describe("getContributionCalendar", () => {
       },
     ],
     [
+      "a well-shaped but impossible date",
+      (body: Body) => {
+        firstDay(body).date = "2026-13-45";
+      },
+    ],
+    [
       "a missing total",
       (body: Body) => {
         calendarOf(body).totalContributions = undefined;
