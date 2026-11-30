@@ -22,6 +22,7 @@ export function formDataToProjectInput(data: FormData): ProjectInput {
     githubRepo: formText(data, "githubRepo"),
     liveUrl: formText(data, "liveUrl"),
     demoVideoUrl: formText(data, "demoVideoUrl"),
+    demoVideoMediaId: formText(data, "demoVideoMediaId") || null,
     thumbnailMediaId: formText(data, "thumbnailMediaId") || null,
     featured: data.get("featured") !== null,
     skillIds: textValues(data, "skillIds"),

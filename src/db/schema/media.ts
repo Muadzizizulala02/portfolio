@@ -1,6 +1,6 @@
 import { integer, pgEnum, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
 
-export const mediaKind = pgEnum("media_kind", ["image", "file"]);
+export const mediaKind = pgEnum("media_kind", ["image", "file", "video"]);
 
 export const media = pgTable("media", {
   id: uuid().primaryKey().defaultRandom(),

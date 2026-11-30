@@ -18,13 +18,15 @@ async function findScreenshotErrors(
 }
 
 export async function findProjectFieldErrors(input: ParsedProjectInput): Promise<FieldErrors> {
-  const [thumbnailError, screenshotErrors, missingSkills] = await Promise.all([
+  const [thumbnailError, demoVideoError, screenshotErrors, missingSkills] = await Promise.all([
     findMediaRefError(input.thumbnailMediaId, "image", "thumbnail"),
+    findMediaRefError(input.demoVideoMediaId, "video", "demo video"),
     findScreenshotErrors(input.screenshots),
     findMissingSkillIds(input.skillIds),
   ]);
   const errors: FieldErrors = { ...screenshotErrors };
   if (thumbnailError) errors.thumbnailMediaId = [thumbnailError];
+  if (demoVideoError) errors.demoVideoMediaId = [demoVideoError];
   if (missingSkills.length > 0) {
     errors.skillIds = ["A selected skill no longer exists. Reload the page and try again."];
   }

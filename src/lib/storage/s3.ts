@@ -68,6 +68,20 @@ export function s3Storage(config: S3Config): ObjectStorage {
     }
   }
 
+  async function read(key: string, range?: string): Promise<Buffer> {
+    try {
+      const result = await client.send(
+        new GetObjectCommand({ Bucket: bucket, Key: key, Range: range }),
+      );
+      if (!result.Body) throw new ObjectNotFoundError(key);
+      const bytes = await result.Body.transformToByteArray();
+      return Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    } catch (error) {
+      if (error instanceof NoSuchKey) throw new ObjectNotFoundError(key);
+      throw error;
+    }
+  }
+
   return {
     createUploadUrl: (key, contentType, bytes) =>
       getSignedUrl(
@@ -84,17 +98,9 @@ export function s3Storage(config: S3Config): ObjectStorage {
         },
       ),
 
-    async get(key) {
-      try {
-        const result = await client.send(new GetObjectCommand({ Bucket: bucket, Key: key }));
-        if (!result.Body) throw new ObjectNotFoundError(key);
-        const bytes = await result.Body.transformToByteArray();
-        return Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-      } catch (error) {
-        if (error instanceof NoSuchKey) throw new ObjectNotFoundError(key);
-        throw error;
-      }
-    },
+    get: (key) => read(key),
+
+    getStart: (key, length) => read(key, `bytes=0-${length - 1}`),
 
     async put(key, body, contentType) {
       await client.send(

@@ -21,6 +21,7 @@ export const input = (overrides: Partial<ParsedProjectInput> = {}): ParsedProjec
   githubRepo: null,
   liveUrl: null,
   demoVideoUrl: null,
+  demoVideoMediaId: null,
   thumbnailMediaId: null,
   featured: false,
   skillIds: [],

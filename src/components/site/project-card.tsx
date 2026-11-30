@@ -20,7 +20,7 @@ function Tile({ project }: { project: ProjectCardData }) {
           media={project.thumbnail}
           sizes="48px"
           alt=""
-          className="size-full object-cover"
+          className="size-full object-contain"
         />
       ) : icon ? (
         <span aria-hidden="true">

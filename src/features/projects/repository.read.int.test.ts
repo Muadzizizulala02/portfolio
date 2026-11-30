@@ -14,6 +14,7 @@ import {
   idsExcept,
   input,
   insertImage,
+  insertMedia,
   insertSkills,
   publish,
 } from "@tests/projects-fixtures";
@@ -76,6 +77,14 @@ describe("projects repository reads", () => {
         expect(detail!.skills[0]).toEqual({ id: react.id, name: "React", iconSlug: "react" });
       }));
 
+    it("returns the uploaded demo video for the public page and the editor", () =>
+      withTestDb(async (db) => {
+        const video = await insertMedia(db, { kind: "video", contentType: "video/mp4" });
+        const project = await publish("clip", { demoVideoMediaId: video.id });
+        expect((await getPublishedProject("clip"))!.demoVideo?.id).toBe(video.id);
+        expect((await getProjectForEdit(project.id))!.demoVideo?.id).toBe(video.id);
+      }));
+
     it("returns null for the optional detail fields when they are empty", () =>
       withTestDb(async () => {
         await publish("bare");
@@ -85,6 +94,7 @@ describe("projects repository reads", () => {
           githubRepo: null,
           liveUrl: null,
           demoEmbedUrl: null,
+          demoVideo: null,
           bodyHtml: null,
           screenshots: [],
           skills: [],

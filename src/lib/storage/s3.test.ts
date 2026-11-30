@@ -66,6 +66,16 @@ describe("s3Storage", () => {
     expect([...(await s3Storage(config).get("media/abc/original"))]).toEqual([1, 2, 3]);
   });
 
+  it("asks only for the first bytes of an object", async () => {
+    s3Mock.on(GetObjectCommand).resolves({
+      Body: { transformToByteArray: async () => new Uint8Array([1, 2]) } as never,
+    });
+    expect([...(await s3Storage(config).getStart("media/abc/original", 2))]).toEqual([1, 2]);
+    expect(s3Mock.commandCalls(GetObjectCommand)[0]?.args[0].input).toMatchObject({
+      Range: "bytes=0-1",
+    });
+  });
+
   it("reports a missing object with a typed error", async () => {
     s3Mock.on(GetObjectCommand).rejects(new NoSuchKey({ message: "missing", $metadata: {} }));
     await expect(s3Storage(config).get("media/abc/original")).rejects.toBeInstanceOf(

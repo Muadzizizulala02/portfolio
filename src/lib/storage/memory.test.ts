@@ -38,3 +38,12 @@ describe("memoryStorage", () => {
     expect(storage.contentTypeOf("k1")).toBe("image/png");
   });
 });
+
+describe("memoryStorage getStart", () => {
+  it("returns only the first bytes", async () => {
+    const storage = memoryStorage();
+    await storage.put("a/1", Buffer.from("hello"), "text/plain");
+    expect((await storage.getStart("a/1", 2)).toString()).toBe("he");
+    await expect(storage.getStart("missing", 2)).rejects.toBeInstanceOf(ObjectNotFoundError);
+  });
+});

@@ -12,10 +12,12 @@ export const ALLOWED_IMAGE_TYPES: readonly string[] = [
   "image/gif",
 ];
 export const ALLOWED_FILE_TYPES: readonly string[] = ["application/pdf"];
+export const ALLOWED_VIDEO_TYPES: readonly string[] = ["video/mp4"];
 
 const BYTES_PER_MB = 1024 * 1024;
 export const MAX_IMAGE_BYTES = 15 * BYTES_PER_MB;
 export const MAX_FILE_BYTES = 10 * BYTES_PER_MB;
+export const MAX_VIDEO_BYTES = 100 * BYTES_PER_MB;
 export const MAX_ALT_LENGTH = 300;
 
 export type MediaKind = Media["kind"];
@@ -25,6 +27,7 @@ type UploadRule = { label: string; types: readonly string[]; maxBytes: number };
 export const UPLOAD_RULES: Record<MediaKind, UploadRule> = {
   image: { label: "image", types: ALLOWED_IMAGE_TYPES, maxBytes: MAX_IMAGE_BYTES },
   file: { label: "file", types: ALLOWED_FILE_TYPES, maxBytes: MAX_FILE_BYTES },
+  video: { label: "video", types: ALLOWED_VIDEO_TYPES, maxBytes: MAX_VIDEO_BYTES },
 };
 
 export function originalKey(mediaId: string): string {
@@ -41,7 +44,7 @@ export function mediaPrefix(mediaId: string): string {
 
 export const uploadRequestSchema = z
   .object({
-    kind: z.enum(["image", "file"]),
+    kind: z.enum(["image", "file", "video"]),
     contentType: z.string(),
     bytes: z.number().int("Size must be a whole number of bytes").positive("File is empty"),
   })

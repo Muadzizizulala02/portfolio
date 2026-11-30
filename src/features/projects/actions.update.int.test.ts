@@ -59,6 +59,21 @@ describe("projects actions", () => {
         expect(revalidatePath).toHaveBeenCalledWith("/", "layout");
       }));
 
+    it("saves an uploaded demo video and rejects media that is not a video", () =>
+      withTestDb(async (db) => {
+        const video = await insertMedia(db, { kind: "video", contentType: "video/mp4" });
+        const image = await insertMedia(db);
+        const project = await createInRepo(repoInput());
+        const save = (demoVideoMediaId: string) =>
+          updateProject({ ...validInput, id: project.id, demoVideoMediaId });
+
+        expect((await save(video.id)).success).toBe(true);
+        expect(fieldErrorsOf(await save(image.id)).demoVideoMediaId).toEqual([
+          "The selected file is not a valid demo video.",
+        ]);
+        expect((await getProjectForEdit(project.id))!.project.demoVideoMediaId).toBe(video.id);
+      }));
+
     it("reports a duplicate slug as a field error and keeps the old data", () =>
       withTestDb(async (db) => {
         await createInRepo(repoInput({ slug: "taken" }));

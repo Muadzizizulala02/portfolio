@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import { MarkdownBody } from "@/components/markdown-body";
+import { FIT_SCREEN_IMAGE } from "@/components/site/fit-screen";
 import { PostMeta } from "@/components/site/post-card";
 import { MediaImage } from "@/features/media/components/media-image";
 import { getPublishedPost } from "@/features/posts/repository";
@@ -35,14 +36,12 @@ function PostHeader({ post }: { post: PostDetail }) {
       <h1 className="font-display text-4xl font-bold sm:text-display">{post.title}</h1>
       <PostMeta post={post} />
       {post.cover ? (
-        <span className="mt-4 block aspect-video max-w-5xl overflow-hidden rounded-lg border bg-surface">
-          <MediaImage
-            media={post.cover}
-            sizes="(min-width: 1104px) 1024px, 100vw"
-            alt={post.cover.alt || post.title}
-            className="size-full object-cover"
-          />
-        </span>
+        <MediaImage
+          media={post.cover}
+          sizes="(min-width: 1104px) 1024px, 100vw"
+          alt={post.cover.alt || post.title}
+          className={`mt-4 ${FIT_SCREEN_IMAGE}`}
+        />
       ) : null}
     </header>
   );

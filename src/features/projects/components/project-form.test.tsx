@@ -64,6 +64,7 @@ const edit: ProjectEdit = {
     githubRepo: "me/portfolio",
     liveUrl: "https://me.dev",
     demoVideoUrl: "https://youtu.be/dQw4w9WgXcQ",
+    demoVideoMediaId: null,
     body: "# About",
     status: "draft",
     featured: true,
@@ -73,6 +74,7 @@ const edit: ProjectEdit = {
     updatedAt: new Date(0),
   },
   thumbnail: null,
+  demoVideo: null,
   skillIds: ["s1"],
   screenshots: [{ id: "r1", media: image("m1"), caption: "Home" }],
 };
@@ -105,7 +107,7 @@ describe("ProjectForm", () => {
     expect(field("Tagline").value).toBe("My site");
     expect(field("GitHub repository").value).toBe("me/portfolio");
     expect(field("Live site").value).toBe("https://me.dev");
-    expect(field("Demo video").value).toBe("https://youtu.be/dQw4w9WgXcQ");
+    expect(field("Demo video link").value).toBe("https://youtu.be/dQw4w9WgXcQ");
     expect(field("Featured on the home page").checked).toBe(true);
     expect(screen.getByRole<HTMLInputElement>("checkbox", { name: "React" }).checked).toBe(true);
     expect(screen.getByRole<HTMLInputElement>("checkbox", { name: "Next.js" }).checked).toBe(false);
@@ -119,7 +121,7 @@ describe("ProjectForm", () => {
     fireEvent.change(screen.getByLabelText("Caption for screenshot 1"), {
       target: { value: "Landing" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Upload screenshot" }));
+    fireEvent.click(screen.getByRole("button", { name: "Upload screenshots" }));
     await save();
 
     expect(updateProject).toHaveBeenCalledTimes(1);
@@ -132,6 +134,7 @@ describe("ProjectForm", () => {
       githubRepo: "me/portfolio",
       liveUrl: "https://me.dev",
       demoVideoUrl: "https://youtu.be/dQw4w9WgXcQ",
+      demoVideoMediaId: null,
       thumbnailMediaId: null,
       featured: false,
       skillIds: ["s1", "s2"],
@@ -140,6 +143,15 @@ describe("ProjectForm", () => {
         { mediaId: "m-new", caption: "" },
       ],
     });
+  });
+
+  it("submits an uploaded demo video", async () => {
+    renderForm();
+    fireEvent.click(screen.getByRole("button", { name: "Upload demo video" }));
+    await save();
+    expect(updateProject).toHaveBeenCalledWith(
+      expect.objectContaining({ demoVideoMediaId: "m-new" }),
+    );
   });
 
   it("announces the save and clears the message on the next edit", async () => {

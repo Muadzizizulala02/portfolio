@@ -17,16 +17,19 @@ export function memoryStorage(): MemoryStorage {
     objects.set(key, { body: Buffer.from(body), contentType });
   };
 
+  const get: ObjectStorage["get"] = async (key) => {
+    const object = objects.get(key);
+    if (!object) throw new ObjectNotFoundError(key);
+    return Buffer.from(object.body);
+  };
+
   return {
     put,
+    get,
+    getStart: async (key, length) => (await get(key)).subarray(0, length),
     async createUploadUrl(key, contentType) {
       pendingTypes.set(key, contentType);
       return `${UPLOAD_URL_PREFIX}${key}`;
-    },
-    async get(key) {
-      const object = objects.get(key);
-      if (!object) throw new ObjectNotFoundError(key);
-      return Buffer.from(object.body);
     },
     async deletePrefix(prefix) {
       for (const key of [...objects.keys()]) {

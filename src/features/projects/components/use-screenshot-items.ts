@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useState } from "react";
 import type { Media } from "@/features/media/schema";
 import type { FieldErrors } from "@/lib/action-result";
 import { MAX_SCREENSHOTS, type ProjectEdit } from "../schema";
@@ -25,7 +25,6 @@ export function useScreenshotItems(
   const [items, setItems] = useState<Item[]>(() => initial.map((shot) => ({ ...shot })));
   // Row errors are keyed by position at submit time, so they are hidden once the list is rearranged.
   const [staleFor, setStaleFor] = useState<FieldErrors | null>(null);
-  const added = useRef(0);
   const full = items.length >= MAX_SCREENSHOTS;
 
   function change(next: Item[], rearranged: boolean): void {
@@ -39,9 +38,13 @@ export function useScreenshotItems(
     full,
     visibleErrors: staleFor === errors ? NO_ERRORS : errors,
     add(media) {
-      if (full || items.some((item) => item.media.id === media.id)) return;
-      added.current += 1;
-      change([...items, { id: `new-${added.current}`, media, caption: "" }], false);
+      // A batch upload calls this repeatedly from one render, so it must build on the latest list.
+      setItems((current) =>
+        current.length >= MAX_SCREENSHOTS || current.some((item) => item.media.id === media.id)
+          ? current
+          : [...current, { id: `new-${media.id}`, media, caption: "" }],
+      );
+      onEdit?.();
     },
     setCaption(id, caption) {
       change(

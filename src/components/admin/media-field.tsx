@@ -2,14 +2,15 @@
 
 import { useState } from "react";
 import { MediaUpload } from "@/features/media/components/media-upload";
+import { MediaVideo } from "@/features/media/components/media-video";
 import { publicMediaUrl } from "@/features/media/public-url";
-import type { Media } from "@/features/media/schema";
+import type { Media, MediaKind } from "@/features/media/schema";
 
 const PREVIEW_WIDTH = 160;
 
 type MediaFieldProps = {
   name: string;
-  kind: "image" | "file";
+  kind: MediaKind;
   noun: string;
   media: Media | null;
   onChange: (media: Media | null) => void;
@@ -20,6 +21,7 @@ type MediaFieldProps = {
 
 function CurrentMedia({ media, noun, baseUrl }: { media: Media; noun: string; baseUrl: string }) {
   const url = publicMediaUrl(media, PREVIEW_WIDTH, baseUrl);
+  if (media.kind === "video") return <MediaVideo src={url} title={`Current ${noun}`} />;
   if (media.kind === "file") {
     return (
       <a href={url} target="_blank" rel="noreferrer">

@@ -4,6 +4,7 @@ import { db } from "@/db/client";
 import { reorderRows } from "@/db/reorder";
 import { projectScreenshots, projectSkills, projects, skillCategories, skills } from "@/db/schema";
 import { findMediaById } from "@/features/media/repository";
+import type { Media } from "@/features/media/schema";
 import { renderMarkdown } from "@/lib/markdown";
 import type {
   ParsedProjectInput,
@@ -31,6 +32,7 @@ function projectColumns(input: ParsedProjectInput) {
     githubRepo: input.githubRepo,
     liveUrl: input.liveUrl,
     demoVideoUrl: input.demoVideoUrl,
+    demoVideoMediaId: input.demoVideoMediaId,
     thumbnailMediaId: input.thumbnailMediaId,
     featured: input.featured,
   };
@@ -196,6 +198,11 @@ export async function listAllProjects(): Promise<ProjectCard[]> {
   return toCards(await selectProjects(undefined));
 }
 
+async function findOptionalMedia(id: string | null): Promise<Media | null> {
+  if (!id) return null;
+  return (await findMediaById([id]))[id] ?? null;
+}
+
 async function loadScreenshots(projectId: string) {
   const rows = await db
     .select()
@@ -215,8 +222,9 @@ export async function getPublishedProject(slug: string): Promise<ProjectDetail |
     .from(projects)
     .where(and(eq(projects.slug, slug), eq(projects.status, "published")));
   if (!row) return null;
-  const [[card], screenshots, bodyHtml] = await Promise.all([
+  const [[card], demoVideo, screenshots, bodyHtml] = await Promise.all([
     toCards([row]),
+    findOptionalMedia(row.demoVideoMediaId),
     loadScreenshots(row.id),
     row.body ? renderMarkdown(row.body) : null,
   ]);
@@ -226,6 +234,7 @@ export async function getPublishedProject(slug: string): Promise<ProjectDetail |
     githubRepo: row.githubRepo,
     liveUrl: row.liveUrl,
     demoEmbedUrl: row.demoVideoUrl ? toEmbedUrl(row.demoVideoUrl) : null,
+    demoVideo,
     bodyHtml,
     screenshots: screenshots.map(({ media, caption }) => ({ media, caption })),
   };
@@ -234,17 +243,19 @@ export async function getPublishedProject(slug: string): Promise<ProjectDetail |
 export async function getProjectForEdit(id: string): Promise<ProjectEdit | null> {
   const row = await findProject(id);
   if (!row) return null;
-  const [skillRows, screenshots, thumbnails] = await Promise.all([
+  const [skillRows, screenshots, thumbnail, demoVideo] = await Promise.all([
     db
       .select({ skillId: projectSkills.skillId })
       .from(projectSkills)
       .where(eq(projectSkills.projectId, id)),
     loadScreenshots(id),
-    findMediaById(row.thumbnailMediaId ? [row.thumbnailMediaId] : []),
+    findOptionalMedia(row.thumbnailMediaId),
+    findOptionalMedia(row.demoVideoMediaId),
   ]);
   return {
     project: row,
-    thumbnail: row.thumbnailMediaId ? (thumbnails[row.thumbnailMediaId] ?? null) : null,
+    thumbnail,
+    demoVideo,
     skillIds: skillRows.map((skill) => skill.skillId),
     screenshots,
   };

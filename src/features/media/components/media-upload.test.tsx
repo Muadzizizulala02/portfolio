@@ -142,6 +142,71 @@ describe("MediaUpload", () => {
     expect(link.getAttribute("href")).toBe(`${BASE}/media/${ID}/original`);
   });
 
+  describe("with multiple files", () => {
+    const png = (name: string) => new File(["abc"], name, { type: "image/png" });
+
+    function pickAll(files: File[]): void {
+      fireEvent.change(screen.getByLabelText(/upload/i), { target: { files } });
+    }
+
+    function renderMultiple(maxFiles = 12) {
+      const onUploaded = vi.fn();
+      render(
+        <MediaUpload
+          kind="image"
+          publicBaseUrl={BASE}
+          onUploaded={onUploaded}
+          multiple
+          maxFiles={maxFiles}
+        />,
+      );
+      return onUploaded;
+    }
+
+    it("uploads every picked file and reports each one", async () => {
+      const onUploaded = renderMultiple();
+      expect((screen.getByLabelText(/upload/i) as HTMLInputElement).multiple).toBe(true);
+
+      pickAll([png("a.png"), png("b.png")]);
+
+      await waitFor(() => expect(onUploaded).toHaveBeenCalledTimes(2));
+      expect(requestUpload).toHaveBeenCalledTimes(2);
+      expect(screen.queryByRole("img")).toBeNull();
+    });
+
+    it("shows which file is uploading", async () => {
+      fetchMock.mockReturnValue(new Promise(() => undefined));
+      renderMultiple();
+
+      pickAll([png("a.png"), png("b.png")]);
+
+      await waitFor(() =>
+        expect(screen.getByRole("status").textContent).toBe("Uploading… (1 of 2)"),
+      );
+    });
+
+    it("continues past a failed file and names it", async () => {
+      finalizeUpload.mockResolvedValueOnce({ success: false, error: "Not a valid image" });
+      const onUploaded = renderMultiple();
+
+      pickAll([png("a.png"), png("b.png")]);
+
+      await waitFor(() => expect(onUploaded).toHaveBeenCalledTimes(1));
+      expect((await screen.findByRole("alert")).textContent).toBe("a.png: Not a valid image");
+    });
+
+    it("rejects a selection larger than the remaining room", async () => {
+      renderMultiple(1);
+
+      pickAll([png("a.png"), png("b.png")]);
+
+      expect((await screen.findByRole("alert")).textContent).toBe(
+        "You can add 1 more. Select fewer files.",
+      );
+      expect(requestUpload).not.toHaveBeenCalled();
+    });
+  });
+
   it("ignores a cancelled file dialog", () => {
     render(<MediaUpload kind="image" publicBaseUrl={BASE} onUploaded={vi.fn()} />);
     fireEvent.change(screen.getByLabelText(/upload/i), { target: { files: [] } });

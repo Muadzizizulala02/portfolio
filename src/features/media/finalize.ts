@@ -5,6 +5,8 @@ import { ProcessingError } from "./processing-error";
 import { variantKey, type Media } from "./schema";
 
 const PDF_SIGNATURE = Buffer.from("%PDF-");
+// An MP4 opens with a 4-byte box size, then "ftyp" and a 4-byte brand.
+const MP4_HEADER_BYTES = 12;
 
 export { ProcessingError };
 
@@ -51,15 +53,33 @@ function checkPdf(original: Buffer): ProcessedMedia {
   return { width: null, height: null, variantWidths: [] };
 }
 
+function checkMp4(header: Buffer): ProcessedMedia {
+  const boxType = header.toString("latin1", 4, 8);
+  const brand = header.toString("latin1", 8, MP4_HEADER_BYTES);
+  // QuickTime shares the container layout but most browsers will not play it.
+  if (boxType !== "ftyp" || brand === "qt  ") {
+    throw new ProcessingError("The uploaded file is not a valid MP4 video.");
+  }
+  return { width: null, height: null, variantWidths: [] };
+}
+
+async function processByKind(media: Media, storage: ObjectStorage): Promise<ProcessedMedia> {
+  // Videos are far too large to load into a serverless function, so only the header is read.
+  if (media.kind === "video") {
+    return checkMp4(await storage.getStart(media.key, MP4_HEADER_BYTES));
+  }
+  const original = await storage.get(media.key);
+  return media.kind === "image"
+    ? processImageOriginal(media, original, storage)
+    : checkPdf(original);
+}
+
 export async function processOriginal(
   media: Media,
   storage: ObjectStorage,
 ): Promise<ProcessedMedia> {
   try {
-    const original = await storage.get(media.key);
-    return media.kind === "image"
-      ? await processImageOriginal(media, original, storage)
-      : checkPdf(original);
+    return await processByKind(media, storage);
   } catch (error) {
     if (error instanceof ProcessingError) throw error;
     if (error instanceof ObjectNotFoundError) {

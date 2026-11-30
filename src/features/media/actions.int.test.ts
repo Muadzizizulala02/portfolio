@@ -6,7 +6,7 @@ import { withTestDb } from "@tests/test-db";
 import { media } from "@/db/schema";
 import { getStorage } from "@/lib/storage";
 import type { MemoryStorage } from "@/lib/storage/memory";
-import { MAX_FILE_BYTES, MAX_IMAGE_BYTES } from "./schema";
+import { MAX_FILE_BYTES, MAX_IMAGE_BYTES, MAX_VIDEO_BYTES } from "./schema";
 import { finalizeUpload, requestUpload } from "./actions";
 import * as repository from "./repository";
 
@@ -31,7 +31,7 @@ function solidPng(width: number, height: number): Promise<Buffer> {
 }
 
 async function startUpload(
-  kind: "image" | "file",
+  kind: "image" | "file" | "video",
   contentType: string,
   bytes = PNG_BYTES,
 ): Promise<string> {
@@ -56,6 +56,63 @@ describe("media actions", () => {
     requireOwner.mockResolvedValue({ githubId: "1", name: "Owner" });
     vi.restoreAllMocks();
     await storage.deletePrefix("media/");
+  });
+
+  describe("video uploads", () => {
+    const mp4 = (brand: string) =>
+      Buffer.concat([Buffer.from([0, 0, 0, 24]), Buffer.from(`ftyp${brand}`), Buffer.alloc(64)]);
+
+    async function uploadVideo(body: Buffer): Promise<string> {
+      const mediaId = await startUpload("video", "video/mp4", body.length);
+      await storage.put(`media/${mediaId}/original`, body, "video/mp4");
+      return mediaId;
+    }
+
+    it("allows exactly 100 MB and rejects one byte more", async () => {
+      await withTestDb(async () => {
+        const request = (bytes: number) =>
+          requestUpload({ kind: "video", contentType: "video/mp4", bytes });
+        expect((await request(MAX_VIDEO_BYTES)).success).toBe(true);
+        expect(await request(MAX_VIDEO_BYTES + 1)).toMatchObject({
+          success: false,
+          error: expect.stringContaining("100 MB"),
+        });
+      });
+    });
+
+    it("rejects other video types", async () => {
+      expect(
+        await requestUpload({ kind: "video", contentType: "video/quicktime", bytes: 10 }),
+      ).toMatchObject({ success: false, error: expect.stringContaining("video/mp4") });
+    });
+
+    it("keeps the original and never downloads the whole video", async () => {
+      await withTestDb(async () => {
+        const mediaId = await uploadVideo(mp4("isom"));
+        const wholeRead = vi.spyOn(storage, "get");
+
+        const result = await finalizeUpload(mediaId);
+
+        expect(result.success).toBe(true);
+        expect(wholeRead).not.toHaveBeenCalled();
+        expect(storage.keys()).toEqual([`media/${mediaId}/original`]);
+      });
+    });
+
+    it.each([
+      ["a QuickTime file", mp4("qt  ")],
+      ["a file that is not a video", Buffer.from("<html><script></script></html>")],
+    ])("rejects and discards %s", async (_name, body) => {
+      await withTestDb(async (db) => {
+        const mediaId = await uploadVideo(body);
+
+        const result = await finalizeUpload(mediaId);
+
+        expect(result).toMatchObject({ success: false, error: expect.stringContaining("MP4") });
+        expect(storage.keys()).toEqual([]);
+        expect(await rowCount(db)).toBe(0);
+      });
+    });
   });
 
   describe("requestUpload validation", () => {

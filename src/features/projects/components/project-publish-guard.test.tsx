@@ -31,6 +31,7 @@ const edit: ProjectEdit = {
     githubRepo: null,
     liveUrl: null,
     demoVideoUrl: null,
+    demoVideoMediaId: null,
     body: null,
     status: "draft",
     featured: false,
@@ -40,6 +41,7 @@ const edit: ProjectEdit = {
     updatedAt: new Date(0),
   },
   thumbnail: null,
+  demoVideo: null,
   skillIds: [],
   screenshots: [],
 };

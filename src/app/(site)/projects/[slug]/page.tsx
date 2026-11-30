@@ -4,11 +4,14 @@ import { cache, Suspense } from "react";
 import { MarkdownBody } from "@/components/markdown-body";
 import { SimpleIcon } from "@/components/simple-icon";
 import { ExternalLink } from "@/components/site/external-link";
+import { PROJECT_IMAGE } from "@/components/site/fit-screen";
 import { ScreenshotGallery } from "@/components/site/screenshot-gallery";
 import { Section } from "@/components/site/section";
 import { VideoEmbed } from "@/components/site/video-embed";
 import { RepoStatsBadge } from "@/features/github/components/repo-stats-badge";
 import { MediaImage } from "@/features/media/components/media-image";
+import { MediaVideo } from "@/features/media/components/media-video";
+import { mediaUrl } from "@/features/media/url";
 import { getPublishedProject } from "@/features/projects/repository";
 import type { ProjectDetail } from "@/features/projects/schema";
 import { NOT_FOUND_METADATA, pageMetadata } from "@/lib/seo";
@@ -66,16 +69,6 @@ function ProjectHeader({ project }: { project: ProjectDetail }) {
       <h1 className="font-display text-4xl font-bold sm:text-display">{project.title}</h1>
       <p className="text-lg leading-relaxed text-muted">{project.tagline}</p>
       <ProjectLinks project={project} />
-      {project.thumbnail ? (
-        <span className="mt-4 block aspect-video max-w-5xl overflow-hidden rounded-lg border bg-surface">
-          <MediaImage
-            media={project.thumbnail}
-            sizes="(min-width: 1104px) 1024px, 100vw"
-            alt={project.thumbnail.alt || project.title}
-            className="size-full object-cover"
-          />
-        </span>
-      ) : null}
     </header>
   );
 }
@@ -103,26 +96,64 @@ function TechStack({ project }: { project: ProjectDetail }) {
   );
 }
 
-export default async function ProjectPage({ params }: ProjectPageProps) {
-  const project = await loadProject((await params).slug);
-  if (!project) notFound();
+function Demo({ project }: { project: ProjectDetail }) {
+  const { demoVideo, demoEmbedUrl, title } = project;
+  if (!demoVideo && !demoEmbedUrl) return null;
+  const label = `${title} demo video`;
   return (
-    <article className="flex flex-col gap-8">
-      <ProjectHeader project={project} />
-      {project.bodyHtml ? (
-        <MarkdownBody html={project.bodyHtml} className="prose max-w-[35rem]" />
+    <Section id="demo" title="Demo">
+      {demoVideo ? (
+        <MediaVideo src={mediaUrl(demoVideo)} title={label} />
+      ) : (
+        <VideoEmbed src={demoEmbedUrl!} title={label} />
+      )}
+    </Section>
+  );
+}
+
+function ProjectMedia({ project }: { project: ProjectDetail }) {
+  return (
+    <div
+      data-project-column="media"
+      className="flex min-w-0 flex-col gap-8 lg:[&>section:first-child]:border-t-0 lg:[&>section:first-child]:pt-0"
+    >
+      {project.thumbnail ? (
+        <MediaImage
+          media={project.thumbnail}
+          sizes="(min-width: 1024px) 50vw, 100vw"
+          alt={project.thumbnail.alt || project.title}
+          className={PROJECT_IMAGE}
+        />
       ) : null}
-      {project.demoEmbedUrl ? (
-        <Section id="demo" title="Demo">
-          <VideoEmbed src={project.demoEmbedUrl} title={`${project.title} demo video`} />
-        </Section>
-      ) : null}
-      <TechStack project={project} />
+      <Demo project={project} />
       {project.screenshots.length > 0 ? (
         <Section id="screenshots" title="Screenshots">
           <ScreenshotGallery screenshots={project.screenshots} title={project.title} />
         </Section>
       ) : null}
+    </div>
+  );
+}
+
+export default async function ProjectPage({ params }: ProjectPageProps) {
+  const project = await loadProject((await params).slug);
+  if (!project) notFound();
+  const hasMedia = Boolean(
+    project.thumbnail ||
+    project.demoVideo ||
+    project.demoEmbedUrl ||
+    project.screenshots.length > 0,
+  );
+  return (
+    <article className={`grid gap-8 ${hasMedia ? "lg:grid-cols-2 lg:gap-16" : ""}`}>
+      <div data-project-column="text" className="flex min-w-0 flex-col gap-8">
+        <ProjectHeader project={project} />
+        {project.bodyHtml ? (
+          <MarkdownBody html={project.bodyHtml} className="prose max-w-[35rem]" />
+        ) : null}
+        <TechStack project={project} />
+      </div>
+      {hasMedia ? <ProjectMedia project={project} /> : null}
     </article>
   );
 }

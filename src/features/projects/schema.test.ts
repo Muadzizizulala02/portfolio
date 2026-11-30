@@ -27,6 +27,7 @@ describe("projectInputSchema", () => {
       githubRepo: null,
       liveUrl: null,
       demoVideoUrl: null,
+      demoVideoMediaId: null,
       thumbnailMediaId: null,
       featured: false,
       skillIds: [],

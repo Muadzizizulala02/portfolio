@@ -31,6 +31,7 @@ const detail = {
   githubRepo: "ada/ledgerline",
   liveUrl: "https://ledgerline.dev",
   demoEmbedUrl: "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ",
+  demoVideo: null,
   bodyHtml: "<p>How it works.</p>",
   screenshots: [{ media: imageMedia({ id: "s1", alt: "" }), caption: "The dashboard" }],
   thumbnail: imageMedia({ alt: "" }),
@@ -93,10 +94,44 @@ describe("Project page", () => {
     expect(screen.getByRole("img", { name: "Ledgerline" })).toBeTruthy();
     expect(screen.getByRole("img", { name: "The dashboard" })).toBeTruthy();
     expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual([
-      "Demo",
       "Tech stack",
+      "Demo",
       "Screenshots",
     ]);
+  });
+
+  it("puts the text in one column and the media in the other", async () => {
+    const { container } = render(await ProjectPage(params("ledgerline")));
+    const column = (name: string) => container.querySelector(`[data-project-column='${name}']`)!;
+    expect(column("text").querySelector("h1, .prose")).toBeTruthy();
+    expect(column("text").querySelector("img, [data-testid=video]")).toBeNull();
+    expect(column("media").querySelectorAll("img, [data-testid=video]")).toHaveLength(3);
+    expect(container.querySelector("article")!.className).toContain("lg:grid-cols-2");
+  });
+
+  it("uses the full width for a Project without any media", async () => {
+    getPublishedProject.mockResolvedValue({
+      ...detail,
+      thumbnail: null,
+      demoEmbedUrl: null,
+      screenshots: [],
+    });
+    const { container } = render(await ProjectPage(params("ledgerline")));
+    expect(container.querySelector("[data-project-column='media']")).toBeNull();
+    expect(container.querySelector("article")!.className).not.toContain("lg:grid-cols-2");
+  });
+
+  it("plays an uploaded demo video instead of the linked one", async () => {
+    getPublishedProject.mockResolvedValue({
+      ...detail,
+      demoVideo: imageMedia({ id: "v1", kind: "video", variantWidths: [] }),
+    });
+    const { container } = render(await ProjectPage(params("ledgerline")));
+    const player = container.querySelector("video");
+    expect(player?.getAttribute("src")).toBe("https://cdn.example.com/media/v1/original");
+    expect(player?.hasAttribute("controls")).toBe(true);
+    expect(player?.getAttribute("aria-label")).toBe("Ledgerline demo video");
+    expect(screen.queryByTestId("video")).toBeNull();
   });
 
   it("leaves out optional parts the Project does not have", async () => {

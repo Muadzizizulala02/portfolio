@@ -31,7 +31,7 @@ export function PostCard({ post, headingLevel = 3 }: PostCardProps) {
             media={post.cover}
             sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
             alt=""
-            className="size-full object-cover transition-transform group-hover:scale-105"
+            className="size-full object-contain transition-transform group-hover:scale-105"
           />
         ) : (
           <span aria-hidden="true">{post.title.charAt(0)}</span>

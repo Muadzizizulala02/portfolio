@@ -4,7 +4,7 @@ import { useState } from "react";
 import { FormField } from "@/components/admin/form-field";
 import { MarkdownEditor } from "@/components/admin/markdown-editor";
 import { MediaField } from "@/components/admin/media-field";
-import type { Media } from "@/features/media/schema";
+import { MAX_VIDEO_BYTES, type Media } from "@/features/media/schema";
 import type { FieldErrors } from "@/lib/action-result";
 import { MAX_BODY_LENGTH, MAX_TAGLINE_LENGTH, MAX_TITLE_LENGTH, type Project } from "../schema";
 
@@ -79,9 +79,9 @@ export function LinkFields({ project, errors }: FieldsProps) {
       </FormField>
       <FormField
         name="demoVideoUrl"
-        label="Demo video"
+        label="Demo video link"
         errors={errors.demoVideoUrl}
-        hint="A YouTube, Vimeo or Loom link, optional"
+        hint="A YouTube, Vimeo or Loom link, optional. An uploaded demo video is shown instead."
       >
         {(control) => (
           <input
@@ -128,6 +128,39 @@ export function ThumbnailField({
         publicBaseUrl={publicBaseUrl}
         errors={errors.thumbnailMediaId}
         alt={`${title} thumbnail`}
+      />
+    </fieldset>
+  );
+}
+
+type DemoVideoFieldProps = {
+  demoVideo: Media | null;
+  publicBaseUrl: string;
+  errors: FieldErrors;
+  onEdit: () => void;
+};
+
+export function DemoVideoField({ demoVideo, publicBaseUrl, errors, onEdit }: DemoVideoFieldProps) {
+  const [media, setMedia] = useState(demoVideo);
+
+  return (
+    <fieldset className="flex flex-col gap-2 rounded border p-3">
+      <legend className="px-1 font-medium">Demo video file</legend>
+      <p className="text-sm text-muted">
+        MP4, up to {MAX_VIDEO_BYTES / 1024 / 1024} MB, optional. Wait for the upload to finish
+        before saving.
+      </p>
+      <MediaField
+        name="demoVideoMediaId"
+        kind="video"
+        noun="demo video"
+        media={media}
+        onChange={(next) => {
+          setMedia(next);
+          onEdit();
+        }}
+        publicBaseUrl={publicBaseUrl}
+        errors={errors.demoVideoMediaId}
       />
     </fieldset>
   );

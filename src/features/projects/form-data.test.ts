@@ -29,6 +29,7 @@ describe("formDataToProjectInput", () => {
       githubRepo: "a/b",
       liveUrl: "https://x.dev",
       demoVideoUrl: "https://youtu.be/dQw4w9WgXcQ",
+      demoVideoMediaId: null,
       thumbnailMediaId: "m1",
       featured: false,
       skillIds: [],

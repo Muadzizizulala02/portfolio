@@ -26,7 +26,7 @@ pnpm dev                         # http://localhost:3000
 3. **R2 buckets.** Create three: prod media, dev media and backups.
    - Backups: add a lifecycle rule that deletes objects after 14 days.
    - Prod media: add a public domain (custom domain or the `r2.dev` URL). That URL, with no trailing slash, is `PUBLIC_MEDIA_BASE_URL`.
-   - Prod media: set CORS so the Owner's browser can upload straight to the bucket. Replace the origin with your exact `SITE_URL`:
+   - Prod media: set CORS so the Owner's browser can upload images, PDFs and demo videos straight to the bucket. Replace the origin with your exact `SITE_URL`:
 
      ```json
      [

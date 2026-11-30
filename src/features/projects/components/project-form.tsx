@@ -10,7 +10,13 @@ import type { FieldErrors } from "@/lib/action-result";
 import { updateProject } from "../actions";
 import { formDataToProjectInput } from "../form-data";
 import type { ProjectEdit, ProjectInput } from "../schema";
-import { BodyFields, IdentityFields, LinkFields, ThumbnailField } from "./project-fields";
+import {
+  BodyFields,
+  DemoVideoField,
+  IdentityFields,
+  LinkFields,
+  ThumbnailField,
+} from "./project-fields";
 import { ScreenshotEditor } from "./screenshot-editor";
 import { SkillMultiselect } from "./skill-multiselect";
 
@@ -30,7 +36,8 @@ const FIELD_LABELS = {
   tagline: "Tagline",
   githubRepo: "GitHub repository",
   liveUrl: "Live site",
-  demoVideoUrl: "Demo video",
+  demoVideoUrl: "Demo video link",
+  demoVideoMediaId: "Demo video file",
   thumbnailMediaId: "Thumbnail",
   skillIds: "Tech stack",
   screenshots: "Screenshots",
@@ -50,7 +57,7 @@ function labelsFor(errors: FieldErrors): Record<string, string> {
 }
 
 export function ProjectForm({ edit, groups, publicBaseUrl }: ProjectFormProps) {
-  const { project, thumbnail, skillIds, screenshots } = edit;
+  const { project, thumbnail, demoVideo, skillIds, screenshots } = edit;
   const action = useActionSubmit(saveProject);
   const { state, pending, submit, saved } = action;
   const markEdited = useTrackUnsaved(action);
@@ -79,6 +86,12 @@ export function ProjectForm({ edit, groups, publicBaseUrl }: ProjectFormProps) {
         onEdit={markEdited}
       />
       <LinkFields project={project} errors={errors} />
+      <DemoVideoField
+        demoVideo={demoVideo}
+        publicBaseUrl={publicBaseUrl}
+        errors={errors}
+        onEdit={markEdited}
+      />
       <SkillMultiselect groups={groups} selectedIds={skillIds} errors={errors.skillIds} />
       <ScreenshotEditor
         initial={screenshots}

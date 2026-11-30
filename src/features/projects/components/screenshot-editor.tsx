@@ -41,7 +41,7 @@ function ScreenshotRow({ item, index, publicBaseUrl, errors, onCaption, onRemove
   return (
     <div className="flex flex-col gap-2">
       <input type="hidden" name="screenshotMediaId" value={item.media.id} />
-      <div className="flex items-start gap-3">
+      <div className="flex flex-col items-start gap-3 sm:flex-row">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={publicMediaUrl(item.media, PREVIEW_WIDTH, publicBaseUrl)}
@@ -49,7 +49,7 @@ function ScreenshotRow({ item, index, publicBaseUrl, errors, onCaption, onRemove
           width={PREVIEW_WIDTH}
           className="h-auto"
         />
-        <div className="flex flex-1 flex-col gap-2">
+        <div className="flex flex-col gap-2 self-stretch sm:flex-1">
           <input
             type="text"
             name="screenshotCaption"
@@ -119,7 +119,9 @@ export function ScreenshotEditor({
           kind="image"
           publicBaseUrl={publicBaseUrl}
           onUploaded={shots.add}
-          label="Upload screenshot"
+          label="Upload screenshots"
+          multiple
+          maxFiles={MAX_SCREENSHOTS - shots.items.length}
         />
       )}
       <ErrorList messages={shots.visibleErrors.screenshots ?? []} />

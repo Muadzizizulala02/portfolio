@@ -71,3 +71,12 @@ describe("mediaUrl", () => {
     expect(mediaUrl(pdf)).toBe(`http://localhost:9000/bucket/media/${ID}/original`);
   });
 });
+
+describe("mediaUrl for video", () => {
+  it("links the original, which is served as uploaded", () => {
+    const video = { id: "v1", kind: "video", variantWidths: [] } as unknown as Parameters<
+      typeof mediaUrl
+    >[0];
+    expect(mediaUrl(video)).toBe("http://localhost:9000/bucket/media/v1/original");
+  });
+});

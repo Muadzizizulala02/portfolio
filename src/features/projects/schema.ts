@@ -27,6 +27,7 @@ export type ProjectDetail = ProjectCard & {
   githubRepo: string | null;
   liveUrl: string | null;
   demoEmbedUrl: string | null;
+  demoVideo: Media | null;
   bodyHtml: string | null;
   screenshots: { media: Media; caption: string }[];
 };
@@ -34,6 +35,7 @@ export type ProjectDetail = ProjectCard & {
 export type ProjectEdit = {
   project: Project;
   thumbnail: Media | null;
+  demoVideo: Media | null;
   skillIds: string[];
   screenshots: { id: string; media: Media; caption: string }[];
 };
@@ -120,6 +122,7 @@ const sharedShape = {
   githubRepo: githubRepoField,
   liveUrl: optionalHttpsUrlSchema,
   demoVideoUrl: demoVideoField,
+  demoVideoMediaId: optionalMediaId,
   thumbnailMediaId: optionalMediaId,
   featured: z.boolean().default(false),
   skillIds: skillIdsField,

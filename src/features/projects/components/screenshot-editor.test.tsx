@@ -4,11 +4,11 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Media } from "@/features/media/schema";
 import type { ProjectEdit } from "../schema";
 
-let nextUpload: Media;
+let nextUploads: Media[];
 
 vi.mock("@/features/media/components/media-upload", () => ({
   MediaUpload: ({ onUploaded, label }: { onUploaded: (media: Media) => void; label?: string }) => (
-    <button type="button" onClick={() => onUploaded(nextUpload)}>
+    <button type="button" onClick={() => nextUploads.forEach(onUploaded)}>
       {label}
     </button>
   ),
@@ -92,19 +92,26 @@ describe("ScreenshotEditor", () => {
   });
 
   it("adds an uploaded screenshot at the end", () => {
-    nextUpload = image("m3");
+    nextUploads = [image("m3")];
     const { container } = renderEditor();
-    fireEvent.click(screen.getByRole("button", { name: "Upload screenshot" }));
+    fireEvent.click(screen.getByRole("button", { name: "Upload screenshots" }));
     expect(submitted(container)).toEqual({
       mediaIds: ["m1", "m2", "m3"],
       captions: ["Home", "Settings", ""],
     });
   });
 
-  it("does not add the same upload twice", () => {
-    nextUpload = image("m1");
+  it("keeps every screenshot when several uploads finish in a row", () => {
+    nextUploads = [image("m3"), image("m4")];
     const { container } = renderEditor();
-    fireEvent.click(screen.getByRole("button", { name: "Upload screenshot" }));
+    fireEvent.click(screen.getByRole("button", { name: "Upload screenshots" }));
+    expect(submitted(container).mediaIds).toEqual(["m1", "m2", "m3", "m4"]);
+  });
+
+  it("does not add the same upload twice", () => {
+    nextUploads = [image("m1")];
+    const { container } = renderEditor();
+    fireEvent.click(screen.getByRole("button", { name: "Upload screenshots" }));
     expect(submitted(container).mediaIds).toEqual(["m1", "m2"]);
   });
 
@@ -115,7 +122,7 @@ describe("ScreenshotEditor", () => {
       caption: `Shot ${i}`,
     }));
     renderEditor({ initial: twelve });
-    expect(screen.queryByRole("button", { name: "Upload screenshot" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Upload screenshots" })).toBeNull();
     expect(screen.getByText("12 of 12 screenshots. Remove one to add another.")).toBeTruthy();
   });
 

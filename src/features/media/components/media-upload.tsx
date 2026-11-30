@@ -3,7 +3,8 @@
 import { useId, useState, type ChangeEvent } from "react";
 import { finalizeUpload, requestUpload } from "../actions";
 import { publicMediaUrl } from "../public-url";
-import { ALLOWED_FILE_TYPES, ALLOWED_IMAGE_TYPES, type Media, type MediaKind } from "../schema";
+import { UPLOAD_RULES, type Media, type MediaKind } from "../schema";
+import { MediaVideo } from "./media-video";
 
 type MediaUploadProps = {
   kind: MediaKind;
@@ -11,6 +12,8 @@ type MediaUploadProps = {
   onUploaded: (media: Media) => void;
   alt?: string;
   label?: string;
+  multiple?: boolean;
+  maxFiles?: number;
 };
 
 type Phase = "idle" | "uploading" | "processing";
@@ -58,6 +61,7 @@ async function uploadFile(
 
 function Preview({ media, baseUrl }: { media: Media; baseUrl: string }) {
   const url = publicMediaUrl(media, PREVIEW_WIDTH, baseUrl);
+  if (media.kind === "video") return <MediaVideo src={url} title="Uploaded video" />;
   if (media.kind === "file") {
     return (
       <a href={url} target="_blank" rel="noreferrer">
@@ -71,53 +75,93 @@ function Preview({ media, baseUrl }: { media: Media; baseUrl: string }) {
   );
 }
 
-export function MediaUpload({ kind, publicBaseUrl, onUploaded, alt, label }: MediaUploadProps) {
+type BatchOptions = Pick<MediaUploadProps, "kind" | "alt" | "onUploaded"> & { maxFiles: number };
+
+function failureText(caught: unknown, file: File, batchSize: number): string {
+  const message = caught instanceof Error ? caught.message : GENERIC_ERROR;
+  return batchSize > 1 ? `${file.name}: ${message}` : message;
+}
+
+function useUploads({ kind, alt, onUploaded, maxFiles }: BatchOptions) {
+  const [status, setStatus] = useState("");
+  const [errors, setErrors] = useState<string[]>([]);
+  const [uploaded, setUploaded] = useState<Media>();
+
+  async function uploadOne(file: File, progress: string): Promise<void> {
+    const report = (phase: Phase) => setStatus(`${PHASE_TEXT[phase]}${progress}`);
+    report("uploading");
+    const media = await uploadFile(kind, file, alt, report);
+    setUploaded(media);
+    onUploaded(media);
+  }
+
+  // One at a time, so a large selection does not flood storage and image processing.
+  async function upload(files: readonly File[]): Promise<void> {
+    if (files.length > maxFiles) {
+      setErrors([`You can add ${maxFiles} more. Select fewer files.`]);
+      return;
+    }
+    setErrors([]);
+    for (const [index, file] of files.entries()) {
+      const progress = files.length > 1 ? ` (${index + 1} of ${files.length})` : "";
+      try {
+        await uploadOne(file, progress);
+      } catch (caught) {
+        setErrors((current) => [...current, failureText(caught, file, files.length)]);
+      }
+    }
+    setStatus("");
+  }
+
+  return { status, errors, uploaded, upload };
+}
+
+export function MediaUpload({
+  kind,
+  publicBaseUrl,
+  onUploaded,
+  alt,
+  label,
+  multiple = false,
+  maxFiles = Infinity,
+}: MediaUploadProps) {
   const inputId = useId();
   const errorId = `${inputId}-error`;
-  const [phase, setPhase] = useState<Phase>("idle");
-  const [error, setError] = useState<string>();
-  const [uploaded, setUploaded] = useState<Media>();
-  const accept = (kind === "image" ? ALLOWED_IMAGE_TYPES : ALLOWED_FILE_TYPES).join(",");
+  const { status, errors, uploaded, upload } = useUploads({ kind, alt, onUploaded, maxFiles });
+  const busy = status !== "";
+  const failed = errors.length > 0;
+  const accept = UPLOAD_RULES[kind].types.join(",");
 
   async function handleChange(event: ChangeEvent<HTMLInputElement>) {
     const input = event.currentTarget;
-    const file = input.files?.[0];
-    if (!file) return;
-    setError(undefined);
-    setPhase("uploading");
-    try {
-      const media = await uploadFile(kind, file, alt, setPhase);
-      setUploaded(media);
-      onUploaded(media);
-    } catch (caught) {
-      setError(caught instanceof Error ? caught.message : GENERIC_ERROR);
-    } finally {
-      setPhase("idle");
-      input.value = "";
-    }
+    const files = Array.from(input.files ?? []);
+    if (files.length === 0) return;
+    await upload(files);
+    input.value = "";
   }
 
   return (
-    <div className="flex flex-col gap-2" aria-busy={phase !== "idle"}>
-      <label htmlFor={inputId}>
-        {label ?? (kind === "image" ? "Upload image" : "Upload file")}
-      </label>
+    <div className="flex flex-col gap-2" aria-busy={busy}>
+      <label htmlFor={inputId}>{label ?? `Upload ${UPLOAD_RULES[kind].label}`}</label>
       <input
         id={inputId}
         type="file"
         accept={accept}
-        disabled={phase !== "idle"}
-        aria-describedby={error ? errorId : undefined}
-        aria-invalid={error ? true : undefined}
+        multiple={multiple}
+        disabled={busy}
+        aria-describedby={failed ? errorId : undefined}
+        aria-invalid={failed ? true : undefined}
         onChange={handleChange}
       />
-      <p role="status">{PHASE_TEXT[phase]}</p>
-      {error ? (
-        <p id={errorId} role="alert">
-          {error}
-        </p>
+      <p role="status">{status}</p>
+      {failed ? (
+        <div id={errorId} role="alert">
+          {errors.map((error, index) => (
+            <p key={index}>{error}</p>
+          ))}
+        </div>
       ) : null}
-      {uploaded ? <Preview media={uploaded} baseUrl={publicBaseUrl} /> : null}
+      {uploaded && !multiple ? <Preview media={uploaded} baseUrl={publicBaseUrl} /> : null}
     </div>
   );
 }

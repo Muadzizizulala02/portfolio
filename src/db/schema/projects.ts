@@ -12,6 +12,7 @@ export const projects = pgTable("projects", {
   githubRepo: text(),
   liveUrl: text(),
   demoVideoUrl: text(),
+  demoVideoMediaId: uuid().references(() => media.id, { onDelete: "set null" }),
   body: text(),
   status: publishStatus().notNull().default("draft"),
   featured: boolean().notNull().default(false),
