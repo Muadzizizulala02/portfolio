@@ -168,7 +168,13 @@ describe("Home page", () => {
 
   it("shows certificates right below the contribution graph", async () => {
     repo.listCertificates.mockResolvedValue([
-      { id: "c1", title: "Azure Fundamentals", media: { id: "m9", kind: "file" } },
+      {
+        id: "c1",
+        title: "Azure Fundamentals",
+        media: { id: "m9", kind: "file" },
+        iconSlug: null,
+        iconMedia: null,
+      },
     ]);
     const { container } = await renderHome();
     const order = [...container.querySelectorAll("[data-home-section]")].map((el) =>
@@ -179,6 +185,19 @@ describe("Home page", () => {
     expect(link.getAttribute("href")).toBe("https://cdn.example.com/media/m9/original");
     expect(link.getAttribute("target")).toBe("_blank");
     expect(screen.getByRole("list", { name: "Certificates" })).toBeTruthy();
+  });
+
+  it("stretches Experience to the height of the introduction column", async () => {
+    const { container } = await renderHome();
+    const section = container.querySelector("[data-home-section='experience']")!;
+    const intro = container.querySelector("[data-home-column='intro']")!;
+    expect(intro.className).toContain("lg:row-start-1");
+    expect(section.className).toContain("lg:row-start-1");
+    // Taken out of flow, so a long list can't make the row taller than the introduction.
+    expect(section.firstElementChild!.className).toContain("lg:absolute");
+    const area = screen.getByRole("group", { name: "Experience" });
+    expect(area.className).toContain("lg:flex-1");
+    expect(area.className).not.toContain("max-h-");
   });
 
   it("skips the contribution graph when no GitHub username is configured", async () => {

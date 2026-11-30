@@ -48,26 +48,37 @@ function ExperienceSection({
   logos: Record<string, Media>;
 }) {
   if (experiences.length === 0) return null;
+  // The list is taken out of flow on large screens, so the introduction alone sets the row height.
   return (
-    <div data-home-section="experience">
-      <Section id="experience" title="Experience">
-        <div
-          role="group"
-          aria-labelledby="experience-title"
-          tabIndex={0}
-          className="lg:max-h-[26rem] lg:overflow-y-auto lg:pr-4"
-        >
-          <ExperienceTimeline experiences={experiences} logos={logos} />
-        </div>
-      </Section>
+    <div
+      data-home-section="experience"
+      className="lg:relative lg:col-start-2 lg:row-start-1 lg:min-h-[26rem]"
+    >
+      <div className="lg:absolute lg:inset-0 lg:[&>section]:h-full lg:[&>section]:border-t-0 lg:[&>section]:pt-0">
+        <Section id="experience" title="Experience">
+          <div
+            role="group"
+            aria-labelledby="experience-title"
+            tabIndex={0}
+            className="lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-4"
+          >
+            <ExperienceTimeline experiences={experiences} logos={logos} />
+          </div>
+        </Section>
+      </div>
     </div>
   );
 }
 
-function FeaturedProjects({ projects }: { projects: ProjectCardData[] }) {
+type FeaturedProjectsProps = { projects: ProjectCardData[]; first: boolean };
+
+function FeaturedProjects({ projects, first }: FeaturedProjectsProps) {
   if (projects.length === 0) return null;
   return (
-    <div data-home-section="projects">
+    <div
+      data-home-section="projects"
+      className={`lg:col-start-2 ${first ? "lg:row-start-1 lg:[&>section]:border-t-0 lg:[&>section]:pt-0" : ""}`}
+    >
       <Section id="projects" title="Featured projects">
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
           {projects.map((project) => (
@@ -129,8 +140,11 @@ export default async function HomePage() {
   const resume = resumeMedia?.kind === "file" ? resumeMedia : null;
 
   return (
-    <div className="grid gap-8 lg:grid-cols-2 lg:gap-16">
-      <div data-home-column="intro" className="flex min-w-0 flex-col gap-8">
+    <div className="grid gap-8 lg:grid-cols-2 lg:gap-x-16">
+      <div
+        data-home-column="intro"
+        className="flex min-w-0 flex-col gap-8 lg:col-start-1 lg:row-start-1 lg:self-start"
+      >
         <div data-home-section="hero" className="flex flex-col gap-6">
           <Hero profile={profile} avatar={avatar} resume={resume} />
           <SocialLinks links={links} />
@@ -138,12 +152,9 @@ export default async function HomePage() {
         <Contributions username={githubUsername()} />
         <Certificates certificates={certificates} />
       </div>
-      <div
-        data-home-column="work"
-        className="flex min-w-0 flex-col gap-8 lg:[&>:first-child>section]:border-t-0 lg:[&>:first-child>section]:pt-0"
-      >
+      <div data-home-column="work" className="contents">
         <ExperienceSection experiences={experiences} logos={media} />
-        <FeaturedProjects projects={projects} />
+        <FeaturedProjects projects={projects} first={experiences.length === 0} />
       </div>
     </div>
   );
