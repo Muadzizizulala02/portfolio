@@ -12,6 +12,7 @@ export default defineConfig({
   test: {
     environment: "node",
     include: ["src/**/*.test.{ts,tsx}"],
+    exclude: ["e2e/**", "node_modules/**"],
     coverage: {
       provider: "v8",
       include: ["src/**/*.{ts,tsx}"],
@@ -21,6 +22,7 @@ export default defineConfig({
         "src/app/**/layout.tsx",
         "**/*.config.{ts,mjs}",
         "**/*.d.ts",
+        "e2e/**",
       ],
       thresholds: { lines: 80, functions: 80, branches: 80, statements: 80 },
     },
