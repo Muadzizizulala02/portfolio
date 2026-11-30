@@ -5,12 +5,20 @@ type ExternalLinkProps = {
   children: ReactNode;
   className?: string;
   ariaLabel?: string;
+  tabIndex?: number;
 };
 
-export function ExternalLink({ href, children, className, ariaLabel }: ExternalLinkProps) {
+export function ExternalLink({
+  href,
+  children,
+  className,
+  ariaLabel,
+  tabIndex,
+}: ExternalLinkProps) {
   return (
     <a
       href={href}
+      tabIndex={tabIndex}
       target="_blank"
       rel="noopener noreferrer"
       aria-label={ariaLabel ? `${ariaLabel} (opens in new tab)` : undefined}

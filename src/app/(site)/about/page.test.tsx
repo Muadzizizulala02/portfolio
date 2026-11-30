@@ -21,7 +21,6 @@ vi.mock("@/lib/markdown", () => ({ renderMarkdown: repo.renderMarkdown }));
 
 import AboutPage, { generateMetadata } from "./page";
 
-const RESUME_ID = "r1";
 const profile = {
   id: 1,
   name: "Ada Lovelace",
@@ -107,16 +106,11 @@ describe("About page", () => {
     expect(screen.getByRole("heading", { level: 3 }).textContent).toBe("Languages");
   });
 
-  it("puts the introduction and résumé in one column, focus and Skills in the other", async () => {
-    repo.getProfile.mockResolvedValue({ ...profile, resumeMediaId: RESUME_ID });
-    repo.findMediaById.mockResolvedValue({
-      [RESUME_ID]: { id: RESUME_ID, kind: "file", variantWidths: [], alt: "" },
-    });
+  it("puts the introduction in one column, focus and Skills in the other", async () => {
     const { container } = render(await AboutPage());
     const intro = container.querySelector("[data-about-column='intro']");
     const details = container.querySelector("[data-about-column='details']");
     expect(intro?.contains(screen.getByRole("heading", { level: 1 }))).toBe(true);
-    expect(intro?.contains(screen.getByRole("link", { name: /Download résumé/ }))).toBe(true);
     expect(details?.querySelector("#focus")).toBeTruthy();
     expect(details?.querySelector("#skills")).toBeTruthy();
   });
@@ -130,21 +124,11 @@ describe("About page", () => {
     expect(go.getAttribute("target")).toBe("_blank");
   });
 
-  it("hides the résumé download when there is no résumé", async () => {
+  it("leaves the résumé download to the home page", async () => {
+    repo.getProfile.mockResolvedValue({ ...profile, resumeMediaId: "r1" });
     render(await AboutPage());
     expect(screen.queryByRole("link", { name: /résumé/i })).toBeNull();
     expect(repo.findMediaById).toHaveBeenCalledWith([]);
-  });
-
-  it("offers the résumé download from its public file url", async () => {
-    repo.getProfile.mockResolvedValue({ ...profile, resumeMediaId: RESUME_ID });
-    repo.findMediaById.mockResolvedValue({
-      [RESUME_ID]: { id: RESUME_ID, kind: "file", variantWidths: [], alt: "" },
-    });
-    render(await AboutPage());
-    expect(screen.getByRole("link", { name: /Download résumé/ }).getAttribute("href")).toBe(
-      `https://cdn.example.com/media/${RESUME_ID}/original`,
-    );
   });
 
   it("still lists Skills before a Profile exists, without bio sections", async () => {

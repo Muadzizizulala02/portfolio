@@ -99,6 +99,43 @@
   }
 }
 
+.marquee {
+  overflow: hidden;
+}
+.marquee-track {
+  display: flex;
+  width: max-content;
+  animation-name: marquee;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+.marquee:hover .marquee-track {
+  animation-play-state: paused;
+}
+/* A moving row can carry the focused card out of view, so keyboard use turns it into a scroller. */
+.marquee:has(:focus-visible) {
+  overflow-x: auto;
+}
+.marquee:has(:focus-visible) .marquee-track {
+  animation-name: none;
+}
+@keyframes marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .marquee {
+    overflow-x: auto;
+  }
+  .marquee-track {
+    animation-name: none;
+  }
+  .marquee-duplicate {
+    display: none;
+  }
+}
+
 /* Levels step lightness toward the accent so they stay distinct in grayscale. */
 .contribution-cell {
   fill: var(--border);

@@ -8,6 +8,7 @@ const repo = vi.hoisted(() => ({
   listSocialLinks: vi.fn(),
   listExperiences: vi.fn(),
   listPublishedProjects: vi.fn(),
+  listCertificates: vi.fn(),
   findMediaById: vi.fn(),
   githubUsername: vi.fn(),
 }));
@@ -22,6 +23,9 @@ vi.mock("@/features/profile/repository", () => ({
 vi.mock("@/features/experience/repository", () => ({ listExperiences: repo.listExperiences }));
 vi.mock("@/features/projects/repository", () => ({
   listPublishedProjects: repo.listPublishedProjects,
+}));
+vi.mock("@/features/certificates/repository", () => ({
+  listCertificates: repo.listCertificates,
 }));
 vi.mock("@/features/media/repository", () => ({ findMediaById: repo.findMediaById }));
 vi.mock("@/features/github/username", () => ({ githubUsername: repo.githubUsername }));
@@ -77,6 +81,7 @@ describe("Home page", () => {
     ]);
     repo.listExperiences.mockReset().mockResolvedValue([experience]);
     repo.listPublishedProjects.mockReset().mockResolvedValue([projectCard()]);
+    repo.listCertificates.mockReset().mockResolvedValue([]);
     repo.findMediaById.mockReset().mockResolvedValue({});
     repo.githubUsername.mockReset().mockReturnValue("ada");
   });
@@ -144,6 +149,36 @@ describe("Home page", () => {
     expect(area.getAttribute("tabindex")).toBe("0");
     expect(area.classList.contains("lg:overflow-y-auto")).toBe(true);
     expect(area.textContent).toContain("Northwind Labs");
+  });
+
+  it("offers the résumé download under the headline", async () => {
+    repo.getProfile.mockResolvedValue({ ...profile, resumeMediaId: "r1" });
+    repo.findMediaById.mockResolvedValue({ r1: { id: "r1", kind: "file", variantWidths: [] } });
+    const { container } = await renderHome();
+    const link = screen.getByRole("link", { name: /Download résumé/ });
+    expect(link.getAttribute("href")).toBe("https://cdn.example.com/media/r1/original");
+    expect(container.querySelector("[data-home-section='hero'] header")?.contains(link)).toBe(true);
+    expect(repo.findMediaById).toHaveBeenCalledWith(["r1"]);
+  });
+
+  it("hides the résumé download when there is none", async () => {
+    await renderHome();
+    expect(screen.queryByRole("link", { name: /résumé/i })).toBeNull();
+  });
+
+  it("shows certificates right below the contribution graph", async () => {
+    repo.listCertificates.mockResolvedValue([
+      { id: "c1", title: "Azure Fundamentals", media: { id: "m9", kind: "file" } },
+    ]);
+    const { container } = await renderHome();
+    const order = [...container.querySelectorAll("[data-home-section]")].map((el) =>
+      el.getAttribute("data-home-section"),
+    );
+    expect(order).toEqual(["hero", "contributions", "certificates", "experience", "projects"]);
+    const link = screen.getByRole("link", { name: /Azure Fundamentals/ });
+    expect(link.getAttribute("href")).toBe("https://cdn.example.com/media/m9/original");
+    expect(link.getAttribute("target")).toBe("_blank");
+    expect(screen.getByRole("list", { name: "Certificates" })).toBeTruthy();
   });
 
   it("skips the contribution graph when no GitHub username is configured", async () => {

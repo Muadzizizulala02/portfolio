@@ -1,3 +1,4 @@
+export * from "./certificates";
 export * from "./enums";
 export * from "./experience";
 export * from "./media";

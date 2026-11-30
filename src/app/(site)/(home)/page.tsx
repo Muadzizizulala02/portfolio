@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { CertificateList } from "@/components/site/certificate-list";
 import {
   ContributionsFallback,
   ContributionsSection,
@@ -10,6 +11,8 @@ import { Hero } from "@/components/site/hero";
 import { ProjectCard } from "@/components/site/project-card";
 import { PageHeader, Section } from "@/components/site/section";
 import { SocialLinks } from "@/components/site/social-links";
+import { listCertificates } from "@/features/certificates/repository";
+import type { Certificate } from "@/features/certificates/schema";
 import { listExperiences } from "@/features/experience/repository";
 import type { Experience } from "@/features/experience/schema";
 import { githubUsername } from "@/features/github/username";
@@ -93,30 +96,47 @@ function Contributions({ username }: { username: string | null }) {
   );
 }
 
+function Certificates({ certificates }: { certificates: Certificate[] }) {
+  if (certificates.length === 0) return null;
+  return (
+    <div data-home-section="certificates">
+      <Section id="certificates" title="Certificates">
+        <CertificateList certificates={certificates} />
+      </Section>
+    </div>
+  );
+}
+
 export default async function HomePage() {
   const profile = await getCachedProfile();
   if (!profile) return <PageHeader title="Portfolio coming soon" intro="Check back shortly." />;
 
-  const [links, experiences, projects] = await Promise.all([
+  const [links, experiences, projects, certificates] = await Promise.all([
     listSocialLinks(),
     listExperiences(),
     listPublishedProjects({ featuredOnly: true }),
+    listCertificates(),
   ]);
   const media = await findMediaById(
-    [profile.avatarMediaId, ...experiences.map((item) => item.logoMediaId)].flatMap(
-      (id) => id ?? [],
-    ),
+    [
+      profile.avatarMediaId,
+      profile.resumeMediaId,
+      ...experiences.map((item) => item.logoMediaId),
+    ].flatMap((id) => id ?? []),
   );
   const avatar = profile.avatarMediaId ? (media[profile.avatarMediaId] ?? null) : null;
+  const resumeMedia = profile.resumeMediaId ? media[profile.resumeMediaId] : undefined;
+  const resume = resumeMedia?.kind === "file" ? resumeMedia : null;
 
   return (
     <div className="grid gap-8 lg:grid-cols-2 lg:gap-16">
       <div data-home-column="intro" className="flex min-w-0 flex-col gap-8">
         <div data-home-section="hero" className="flex flex-col gap-6">
-          <Hero profile={profile} avatar={avatar} />
+          <Hero profile={profile} avatar={avatar} resume={resume} />
           <SocialLinks links={links} />
         </div>
         <Contributions username={githubUsername()} />
+        <Certificates certificates={certificates} />
       </div>
       <div
         data-home-column="work"
