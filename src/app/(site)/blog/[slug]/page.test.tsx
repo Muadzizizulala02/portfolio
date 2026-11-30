@@ -88,6 +88,15 @@ describe("Post page", () => {
     expect(ReactionBar.mock.calls[0]?.[0]).toEqual({ slug: "why-postgres", initial: SUMMARY });
   });
 
+  it("centers the post in one column with a framed cover", async () => {
+    const { container } = render(await PostPage(params("why-postgres")));
+    const article = container.querySelector("article")!;
+    expect(article.className).toContain("mx-auto");
+    expect(article.className).toContain("text-center");
+    expect(container.querySelector(".prose")!.className).toContain("text-left");
+    expect(container.querySelector("img")!.className).toContain("aspect-video");
+  });
+
   it("renders without a cover", async () => {
     getPublishedPost.mockResolvedValue({ ...detail, cover: null });
     const { container } = render(await PostPage(params("why-postgres")));

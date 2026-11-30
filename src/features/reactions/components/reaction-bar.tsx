@@ -117,7 +117,7 @@ export function ReactionBar({ slug, initial }: { slug: string; initial: Reaction
 
   return (
     <div className="flex flex-col gap-2">
-      <div role="group" aria-label="Reactions" className="flex flex-wrap gap-2">
+      <div role="group" aria-label="Reactions" className="flex flex-wrap justify-center gap-2">
         {EMOJI_KEYS.map((emoji) => (
           <ReactionButton
             key={emoji}

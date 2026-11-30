@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import { MarkdownBody } from "@/components/markdown-body";
-import { FIT_SCREEN_IMAGE } from "@/components/site/fit-screen";
+import { FRAMED_IMAGE } from "@/components/site/fit-screen";
 import { PostMeta } from "@/components/site/post-card";
 import { MediaImage } from "@/features/media/components/media-image";
 import { getPublishedPost } from "@/features/posts/repository";
@@ -32,15 +32,15 @@ export async function generateMetadata({ params }: PostPageProps): Promise<Metad
 
 function PostHeader({ post }: { post: PostDetail }) {
   return (
-    <header className="flex flex-col gap-5">
+    <header className="flex flex-col items-center gap-5">
       <h1 className="font-display text-4xl font-bold sm:text-display">{post.title}</h1>
       <PostMeta post={post} />
       {post.cover ? (
         <MediaImage
           media={post.cover}
-          sizes="(min-width: 1104px) 1024px, 100vw"
+          sizes="(min-width: 960px) 896px, 100vw"
           alt={post.cover.alt || post.title}
-          className={`mt-4 ${FIT_SCREEN_IMAGE}`}
+          className={`mt-4 ${FRAMED_IMAGE}`}
         />
       ) : null}
     </header>
@@ -53,9 +53,9 @@ export default async function PostPage({ params }: PostPageProps) {
   // No visitor here: the page never reads cookies; ReactionBar's mount request fills in `mine`.
   const reactions = await getReactionSummary(post.id);
   return (
-    <article className="flex flex-col gap-8">
+    <article className="mx-auto flex w-full max-w-4xl flex-col gap-8 text-center">
       <PostHeader post={post} />
-      <MarkdownBody html={post.bodyHtml} className="prose max-w-[35rem]" />
+      <MarkdownBody html={post.bodyHtml} className="prose mx-auto max-w-[35rem] text-left" />
       <footer className="border-t pt-8">
         <ReactionBar slug={post.slug} initial={reactions} />
       </footer>

@@ -1,7 +1,7 @@
 import { MediaImage } from "@/features/media/components/media-image";
 import type { Media } from "@/features/media/schema";
 import { Carousel } from "./carousel";
-import { PROJECT_IMAGE } from "./fit-screen";
+import { FRAMED_IMAGE } from "./fit-screen";
 
 type Screenshot = { media: Media; caption: string };
 
@@ -27,7 +27,7 @@ export function ScreenshotGallery({ cover, screenshots, title }: ScreenshotGalle
             media={media}
             sizes="(min-width: 960px) 896px, 100vw"
             alt={alt}
-            className={PROJECT_IMAGE}
+            className={FRAMED_IMAGE}
           />
           {caption ? <figcaption className="text-sm text-muted">{caption}</figcaption> : null}
         </figure>

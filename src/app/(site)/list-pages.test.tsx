@@ -57,6 +57,14 @@ describe("Blog page", () => {
     );
   });
 
+  it("centers the page so a few Posts leave no empty side", async () => {
+    listPublishedPosts.mockResolvedValue([postCard()]);
+    const { container } = render(await BlogPage());
+    expect((container.firstChild as HTMLElement).className).toContain("mx-auto");
+    const cards = screen.getByRole("link", { name: /Why the queue/ }).parentElement!.parentElement!;
+    expect(cards.className).toContain("justify-center");
+  });
+
   it("says so when nothing is published yet", async () => {
     listPublishedPosts.mockResolvedValue([]);
     render(await BlogPage());
