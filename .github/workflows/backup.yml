@@ -1,0 +1,55 @@
+name: Backup
+
+on:
+  schedule:
+    - cron: "0 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backup
+  cancel-in-progress: false
+
+jobs:
+  dump:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      NEON_DATABASE_URL: ${{ secrets.NEON_DATABASE_URL }}
+      R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+      R2_BACKUP_BUCKET: ${{ secrets.R2_BACKUP_BUCKET }}
+      AWS_ACCESS_KEY_ID: ${{ secrets.R2_BACKUP_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_BACKUP_SECRET_ACCESS_KEY }}
+      AWS_DEFAULT_REGION: auto
+      # R2 rejects the default checksum headers that AWS CLI v2 sends on upload
+      AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+      AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+      # Neon runs Postgres 17, and pg_dump refuses a server newer than itself
+      PG_IMAGE: postgres:17
+    steps:
+      - name: Dump the database
+        shell: bash
+        run: |
+          set -euo pipefail
+          timestamp="$(date -u +%Y%m%dT%H%M%SZ)"
+          echo "BACKUP_FILE=$RUNNER_TEMP/$timestamp.dump" >> "$GITHUB_ENV"
+          echo "BACKUP_KEY=db/$timestamp.dump" >> "$GITHUB_ENV"
+          docker run --rm --env NEON_DATABASE_URL "$PG_IMAGE" \
+            sh -c 'exec pg_dump -Fc "$NEON_DATABASE_URL"' > "$RUNNER_TEMP/$timestamp.dump"
+
+      - name: Check the dump is a readable archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s "$BACKUP_FILE" || { echo "Dump is empty" >&2; exit 1; }
+          docker run --rm --volume "$BACKUP_FILE:/backup.dump:ro" "$PG_IMAGE" \
+            pg_restore --list /backup.dump > /dev/null
+
+      - name: Upload to R2
+        shell: bash
+        run: |
+          set -euo pipefail
+          aws s3 cp "$BACKUP_FILE" "s3://$R2_BACKUP_BUCKET/$BACKUP_KEY" --endpoint-url "$R2_ENDPOINT"
+          echo "Uploaded $BACKUP_KEY"
