@@ -13,7 +13,7 @@ export function ErrorSummary({ error, fieldErrors, labels = {} }: ErrorSummaryPr
   );
 
   return (
-    <div role="alert" className="rounded border border-red-700 p-3 text-red-700">
+    <div role="alert" className="rounded border border-danger p-3 text-danger">
       <p>{error}</p>
       {entries.length > 0 ? (
         <ul className="list-disc pl-5">

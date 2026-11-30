@@ -64,7 +64,7 @@ export function MediaField({
         alt={alt}
       />
       {errors.length > 0 ? (
-        <ul role="alert" className="text-sm text-red-700">
+        <ul role="alert" className="text-sm text-danger">
           {errors.map((message) => (
             <li key={message}>{message}</li>
           ))}

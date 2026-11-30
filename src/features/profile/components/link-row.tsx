@@ -67,7 +67,7 @@ export function LinkRow({ row, index, errors, onPatch, onRemove }: LinkRowProps)
         search={searchIconsAction}
       />
       {errorsAt("platform")?.map((message) => (
-        <p key={message} className="text-sm text-red-700">
+        <p key={message} className="text-sm text-danger">
           {message}
         </p>
       ))}

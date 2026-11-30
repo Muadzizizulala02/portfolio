@@ -19,7 +19,7 @@ const PREVIEW_WIDTH = 160;
 function ErrorList({ messages }: { messages: readonly string[] }) {
   if (messages.length === 0) return null;
   return (
-    <ul role="alert" className="text-sm text-red-700">
+    <ul role="alert" className="text-sm text-danger">
       {messages.map((message) => (
         <li key={message}>{message}</li>
       ))}

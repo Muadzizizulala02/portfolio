@@ -34,12 +34,12 @@ export function FormField({ name, label, errors = [], hint, children }: FormFiel
         ...(describedBy ? { "aria-describedby": describedBy } : {}),
       })}
       {hint ? (
-        <p id={hintId} className="text-sm text-neutral-600">
+        <p id={hintId} className="text-sm text-muted">
           {hint}
         </p>
       ) : null}
       {hasErrors ? (
-        <ul id={errorId} className="text-sm text-red-700">
+        <ul id={errorId} className="text-sm text-danger">
           {errors.map((message) => (
             <li key={message}>{message}</li>
           ))}

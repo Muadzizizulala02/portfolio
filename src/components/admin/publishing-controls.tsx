@@ -38,7 +38,7 @@ function DeleteControls({ noun, pending, onDelete }: DeleteControlsProps) {
     <>
       <button
         type="button"
-        className={`${buttonClass} border-red-700 text-red-700`}
+        className={`${buttonClass} border-danger text-danger`}
         disabled={pending}
         onClick={onDelete}
       >
@@ -86,7 +86,7 @@ function Feedback({ notice, error }: { notice: string; error: string | null }) {
     <>
       <p role="status">{notice}</p>
       {error ? (
-        <p role="alert" className="text-red-700">
+        <p role="alert" className="text-danger">
           {error}
         </p>
       ) : null}

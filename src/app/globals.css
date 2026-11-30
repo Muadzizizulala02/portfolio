@@ -10,6 +10,8 @@
   --border: #e3e3e6;
   --accent: #9c5300;
   --accent-fg: #ffffff;
+  --danger: #b42318;
+  --danger-fg: #ffffff;
   --ring: var(--accent);
   color-scheme: light;
 }
@@ -22,6 +24,8 @@
   --border: #2e2e33;
   --accent: #f2b544;
   --accent-fg: #1d1300;
+  --danger: #ff8a7a;
+  --danger-fg: #2a0a05;
   --ring: var(--accent);
   color-scheme: dark;
 }
@@ -34,6 +38,8 @@
   --color-border: var(--border);
   --color-accent: var(--accent);
   --color-accent-fg: var(--accent-fg);
+  --color-danger: var(--danger);
+  --color-danger-fg: var(--danger-fg);
   --color-ring: var(--ring);
   --font-sans: var(--font-bricolage), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-plex-mono), ui-monospace, monospace;
