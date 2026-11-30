@@ -22,7 +22,11 @@ async function ensureDatabase(): Promise<void> {
 
 function migrate(): void {
   execFileSync(process.execPath, [migrateScript], {
-    env: { ...process.env, DATABASE_URL: E2E_DATABASE_URL },
+    env: {
+      ...process.env,
+      DATABASE_URL: E2E_DATABASE_URL,
+      DATABASE_URL_UNPOOLED: E2E_DATABASE_URL,
+    },
     stdio: "pipe",
   });
 }

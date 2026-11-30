@@ -2,10 +2,11 @@ import { drizzle } from "drizzle-orm/node-postgres";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
 import pg from "pg";
 
-const connectionString = process.env.DATABASE_URL;
+// Neon's pooled URL (DATABASE_URL) is meant for the running app; migrations need the direct connection.
+const connectionString = process.env.DATABASE_URL_UNPOOLED || process.env.DATABASE_URL;
 
 if (!connectionString) {
-  console.error("DATABASE_URL is not set; cannot run migrations.");
+  console.error("Neither DATABASE_URL_UNPOOLED nor DATABASE_URL is set; cannot run migrations.");
   process.exit(1);
 }
 

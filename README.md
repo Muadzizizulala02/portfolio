@@ -4,16 +4,15 @@ The Owner's Portfolio: a Next.js app with a built-in admin dashboard, Postgres f
 
 ## Local dev
 
-Needs Node, pnpm and Docker.
+Needs Node 22.9 or newer (CI and the Docker image use 24), pnpm and Docker.
 
 ```bash
 docker compose up -d db          # Postgres 17 on 127.0.0.1:5432
 cp .env.example .env.local       # then fill in the values (see below)
-node --env-file=.env.local scripts/migrate.mjs
+pnpm db:migrate                  # reads DATABASE_URL from .env.local
 pnpm dev                         # http://localhost:3000
 ```
 
-- `pnpm db:migrate` runs the same script but does not read `.env.local`, so use it only when `DATABASE_URL` is already set in your shell.
 - Every variable in `.env.example` is described there. The defaults for `DATABASE_URL` and `SITE_URL` work as they are. Owner sign-in needs your own dev GitHub OAuth app (callback `http://localhost:3000/api/auth/callback/github`) and your `OWNER_GITHUB_ID`. Uploads need the R2 dev bucket (`S3_*`, `PUBLIC_MEDIA_BASE_URL`).
 - `pnpm test` runs unit and integration tests in-process (PGlite), with no database needed.
 - `pnpm e2e` runs the Playwright flows. It needs `docker compose up -d db`, builds the app, creates its own `portfolio_e2e` database and uses dummy credentials, so it never touches your dev data. First run: `pnpm exec playwright install chromium`.
@@ -21,7 +20,7 @@ pnpm dev                         # http://localhost:3000
 
 ## Vercel setup
 
-1. **Import the repo** in Vercel. `vercel.json` sets the build command to `node scripts/migrate.mjs && pnpm build`, so every deploy applies pending migrations first. If `DATABASE_URL` is missing the migration step exits non-zero and the build fails.
+1. **Import the repo** in Vercel. `vercel.json` sets the build command to `node scripts/migrate.mjs && pnpm build`, so every deploy applies pending migrations first. Vercel builds migrate over Neon's unpooled URL (`DATABASE_URL_UNPOOLED`, falling back to `DATABASE_URL`), while the running app uses the pooled `DATABASE_URL`. If both are missing the migration step exits non-zero and the build fails.
 2. **Neon.** Add Neon from the Vercel marketplace and turn on branch-per-preview. Each preview then gets its own database branch, so a preview build never migrates the production database. Do not point Preview at the production `DATABASE_URL`.
 3. **R2 buckets.** Create three: prod media, dev media and backups.
    - Backups: add a lifecycle rule that deletes objects after 14 days.
@@ -78,6 +77,7 @@ Only one host is live at a time. The move is a data copy plus env changes.
 
    ```bash
    docker compose up -d db
+   export NEON_DATABASE_URL='<direct, unpooled URL of the production branch>'
    docker run --rm -e NEON_DATABASE_URL postgres:17 sh -c 'exec pg_dump -Fc "$NEON_DATABASE_URL"' > portfolio.dump
    docker compose exec -T db pg_restore -U portfolio -d portfolio --no-owner --no-acl < portfolio.dump
    ```
@@ -101,6 +101,7 @@ Only one host is live at a time. The move is a data copy plus env changes.
 Needs your accounts and secrets, so it has to be done by hand.
 
 - [ ] R2 backups bucket exists with a 14-day lifecycle rule, and the five Actions secrets are set.
+- [ ] Merge to `main` first: GitHub only runs scheduled workflows, and only lists **Run workflow**, for workflow files on the default branch. GitHub also disables scheduled workflows after 60 days without repository activity, so re-enable it under Actions if the nightly dumps stop.
 - [ ] Run **Actions > Backup > Run workflow**. It goes green and one `db/<timestamp>.dump` object appears in the backups bucket.
 - [ ] Push to `main`. The Vercel build succeeds, with the migration step in its log.
 - [ ] `${SITE_URL}/api/health` returns `{"success":true,"data":{"db":"ok"}}`.
