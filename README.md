@@ -7,15 +7,16 @@ The Owner's Portfolio: a Next.js app with a built-in admin dashboard, Postgres f
 Needs Node 22.9 or newer (CI and the Docker image use 24), pnpm and Docker.
 
 ```bash
-docker compose up -d db          # Postgres 17 on 127.0.0.1:5432
+pnpm db:up                       # Postgres 17 on 127.0.0.1:5432
 cp .env.example .env.local       # then fill in the values (see below)
 pnpm db:migrate                  # reads DATABASE_URL from .env.local
 pnpm dev                         # http://localhost:3000
 ```
 
 - Every variable in `.env.example` is described there. The defaults for `DATABASE_URL` and `SITE_URL` work as they are. Owner sign-in needs your own dev GitHub OAuth app (callback `http://localhost:3000/api/auth/callback/github`) and your `OWNER_GITHUB_ID`. Uploads need the R2 dev bucket (`S3_*`, `PUBLIC_MEDIA_BASE_URL`).
+- **Ports.** `compose.yaml` does not publish the db port, so the server never exposes Postgres. `pnpm db:up` adds `compose.dev.yaml`, which publishes `127.0.0.1:5432`. Use it (not a bare `docker compose up -d db`) on your machine, and never pass `compose.dev.yaml` on the server.
 - `pnpm test` runs unit and integration tests in-process (PGlite), with no database needed.
-- `pnpm e2e` runs the Playwright flows. It needs `docker compose up -d db`, builds the app, creates its own `portfolio_e2e` database and uses dummy credentials, so it never touches your dev data. First run: `pnpm exec playwright install chromium`.
+- `pnpm e2e` runs the Playwright flows. It needs `pnpm db:up`, builds the app, creates its own `portfolio_e2e` database and uses dummy credentials, so it never touches your dev data. First run: `pnpm exec playwright install chromium`.
 - Before pushing: `pnpm lint && pnpm typecheck && pnpm test`.
 
 ## Vercel setup

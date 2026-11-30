@@ -1,0 +1,5 @@
+# Local development only: publishes Postgres to the host. Never pass this file on the server.
+services:
+  db:
+    ports:
+      - "127.0.0.1:5432:5432"

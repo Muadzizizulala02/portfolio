@@ -12,9 +12,15 @@ const globalForDb = globalThis as typeof globalThis & {
   portfolioDb?: NodePgDatabase<typeof schema>;
 };
 
+const CONNECTION_TIMEOUT_MS = 5000;
+
 function getDb(): NodePgDatabase<typeof schema> {
   if (!globalForDb.portfolioDb) {
-    const pool = new Pool({ connectionString: env.DATABASE_URL });
+    // Without a timeout an unreachable database leaves requests (and the health check) hanging.
+    const pool = new Pool({
+      connectionString: env.DATABASE_URL,
+      connectionTimeoutMillis: CONNECTION_TIMEOUT_MS,
+    });
     // An idle client erroring (e.g. Postgres restarting) is otherwise an uncaught exception that kills the process.
     pool.on("error", (error) => console.error("Idle database client error:", error));
     globalForDb.portfolioDb = drizzle(pool, drizzleConfig);
