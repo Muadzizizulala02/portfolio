@@ -50,6 +50,11 @@ function OgCardView({ card }: { card: OgCard }) {
   );
 }
 
-export function renderOgImage(card: OgCard): ImageResponse {
-  return new ImageResponse(<OgCardView card={card} />, OG_SIZE);
+// ImageResponse defaults to a one-year immutable cache outside development. Its options.headers are
+// spread after that default (@vercel/og index.node.js:20581), so this lowercase key replaces it.
+export function renderOgImage(card: OgCard, cacheControl: string): ImageResponse {
+  return new ImageResponse(<OgCardView card={card} />, {
+    ...OG_SIZE,
+    headers: { "cache-control": cacheControl },
+  });
 }

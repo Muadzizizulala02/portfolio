@@ -7,10 +7,8 @@ export { SITE_DESCRIPTION };
 
 export const NOT_FOUND_METADATA: Metadata = { title: "Not found", robots: { index: false } };
 
-const trimTrailingSlash = (url: string) => url.replace(/\/+$/, "");
-
 export function siteUrl(): string {
-  return trimTrailingSlash(env.SITE_URL);
+  return new URL(env.SITE_URL).origin;
 }
 
 // Reading one env key validates the whole env, so metadata callers fall back instead of throwing.

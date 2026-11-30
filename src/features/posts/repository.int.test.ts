@@ -11,6 +11,7 @@ import {
   findPost,
   getPostForEdit,
   getPublishedPost,
+  getPublishedPostPreview,
   listAllPosts,
   listPublishedPosts,
   setPostStatus,
@@ -24,6 +25,15 @@ const OWNER_DAY = new Date("2023-05-17T12:00:00.000Z");
 
 describe("posts repository", () => {
   describe("public reads", () => {
+    it("getPublishedPostPreview returns only title and excerpt, and null for drafts and unknown slugs", () =>
+      withTestDb(async () => {
+        await publish("live", { title: "Live", excerpt: "Teaser", body: "secret body" });
+        await createPost(input({ slug: "secret", title: "Hidden" }));
+        expect(await getPublishedPostPreview("live")).toEqual({ title: "Live", excerpt: "Teaser" });
+        expect(await getPublishedPostPreview("secret")).toBeNull();
+        expect(await getPublishedPostPreview("nope")).toBeNull();
+      }));
+
     it("getPublishedPost returns null for a draft slug", () =>
       withTestDb(async () => {
         await createPost(input({ slug: "secret" }));

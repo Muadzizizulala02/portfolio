@@ -31,6 +31,12 @@ describe("site URL", () => {
     expect(siteUrl()).toBe("https://example.com");
   });
 
+  it("keeps only the origin so a path in SITE_URL cannot leak into URLs", () => {
+    envState.siteUrl = "https://example.com/portfolio/?x=1";
+    expect(siteUrl()).toBe("https://example.com");
+    expect(absoluteUrl("/blog")).toBe("https://example.com/blog");
+  });
+
   it("builds absolute URLs from paths", () => {
     expect(absoluteUrl("/blog/x")).toBe("https://example.com/blog/x");
     expect(absoluteUrl("/")).toBe("https://example.com/");

@@ -1,7 +1,5 @@
-import { getPublishedPost } from "@/features/posts/repository";
-import { loadOwnerName } from "@/features/profile/owner-name";
-import { loadOgCard } from "@/lib/og-card";
-import { renderOgImage } from "@/lib/og-image";
+import { getPublishedPostPreview } from "@/features/posts/repository";
+import { serveOgImage } from "@/lib/og-route";
 
 export const dynamic = "force-dynamic";
 
@@ -10,12 +8,8 @@ export const contentType = "image/png";
 
 export default async function Image({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const card = await loadOgCard(
-    async () => {
-      const post = await getPublishedPost(slug);
-      return post && { title: post.title, subtitle: post.excerpt };
-    },
-    await loadOwnerName(),
-  );
-  return renderOgImage(card);
+  return serveOgImage(slug, async (validSlug) => {
+    const post = await getPublishedPostPreview(validSlug);
+    return post && { title: post.title, subtitle: post.excerpt };
+  });
 }

@@ -174,14 +174,22 @@ export async function listPublishedProjects(
   return toCards(await selectProjects(where));
 }
 
-export async function listPublishedProjectEntries(): Promise<
-  { slug: string; updatedAt: Date }[]
-> {
+export async function listPublishedProjectEntries(): Promise<{ slug: string; updatedAt: Date }[]> {
   return db
     .select({ slug: projects.slug, updatedAt: projects.updatedAt })
     .from(projects)
     .where(eq(projects.status, "published"))
     .orderBy(...projectOrder);
+}
+
+export async function getPublishedProjectPreview(
+  slug: string,
+): Promise<{ title: string; tagline: string } | null> {
+  const [row] = await db
+    .select({ title: projects.title, tagline: projects.tagline })
+    .from(projects)
+    .where(and(eq(projects.slug, slug), eq(projects.status, "published")));
+  return row ?? null;
 }
 
 export async function listAllProjects(): Promise<ProjectCard[]> {

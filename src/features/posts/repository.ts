@@ -103,6 +103,16 @@ export async function listPublishedPostEntries(): Promise<{ slug: string; update
     .orderBy(sql`${posts.publishedAt} desc nulls last`, desc(posts.id));
 }
 
+export async function getPublishedPostPreview(
+  slug: string,
+): Promise<{ title: string; excerpt: string } | null> {
+  const [row] = await db
+    .select({ title: posts.title, excerpt: posts.excerpt })
+    .from(posts)
+    .where(and(eq(posts.slug, slug), eq(posts.status, "published")));
+  return row ?? null;
+}
+
 export async function getPublishedPost(slug: string): Promise<PostDetail | null> {
   const [row] = await db
     .select()
