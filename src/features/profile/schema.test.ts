@@ -1,9 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  MAX_SOCIAL_LINKS,
-  profileInputSchema,
-  socialLinksInputSchema,
-} from "./schema";
+import { MAX_SOCIAL_LINKS, profileInputSchema, socialLinksInputSchema } from "./schema";
 
 const valid = {
   name: "Ada Lovelace",

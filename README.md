@@ -49,13 +49,13 @@ pnpm dev                         # http://localhost:3000
    - The Compose-only variables (`SITE_DOMAIN`, `POSTGRES_*`, `HTTP_PORT`, `HTTPS_PORT`, `APP_IMAGE`) are not needed on Vercel.
 8. **Backup workflow.** In the GitHub repo, add these Actions secrets for `.github/workflows/backup.yml`:
 
-   | Secret | Value |
-   | --- | --- |
-   | `NEON_DATABASE_URL` | Neon's direct (unpooled) connection string for the production branch |
-   | `R2_ENDPOINT` | `https://<account-id>.r2.cloudflarestorage.com` |
-   | `R2_BACKUP_BUCKET` | the backups bucket name |
-   | `R2_BACKUP_ACCESS_KEY_ID` | backups token access key ID |
-   | `R2_BACKUP_SECRET_ACCESS_KEY` | backups token secret |
+   | Secret                        | Value                                                                |
+   | ----------------------------- | -------------------------------------------------------------------- |
+   | `NEON_DATABASE_URL`           | Neon's direct (unpooled) connection string for the production branch |
+   | `R2_ENDPOINT`                 | `https://<account-id>.r2.cloudflarestorage.com`                      |
+   | `R2_BACKUP_BUCKET`            | the backups bucket name                                              |
+   | `R2_BACKUP_ACCESS_KEY_ID`     | backups token access key ID                                          |
+   | `R2_BACKUP_SECRET_ACCESS_KEY` | backups token secret                                                 |
 
    It runs daily at 03:00 UTC and on demand (Actions > Backup > Run workflow). It runs `pg_dump -Fc` with the Postgres 17 client (Neon runs 17), checks the archive can be read, and uploads `db/<UTC timestamp>.dump`. Retention is the bucket's 14-day lifecycle rule.
 
@@ -84,6 +84,7 @@ Only one host is live at a time. The move is a data copy plus env changes.
    ```
 
    Use your `POSTGRES_USER` and `POSTGRES_DB` in place of `portfolio` if you changed them. Media stays in R2, so there is nothing else to copy. Take this dump just before the DNS switch: Reactions added on Vercel after it are not carried over.
+
 4. **Start everything.** `docker compose --profile prod up -d`. This runs `migrate` (a no-op on restored data), then `app`, `caddy` and `backup`.
 5. **Update the external pieces.** If the hostname changes, change the GitHub OAuth app's callback URL to `https://<SITE_DOMAIN>/api/auth/callback/github`, and change the prod media bucket's CORS `AllowedOrigins` to the new origin. If the hostname is unchanged, both stay as they are.
 6. **Switch DNS** to the server (lower the TTL a day earlier). Caddy gets its certificate on the first requests after DNS points at it; watch `docker compose logs caddy`. Then check `https://<SITE_DOMAIN>/api/health` returns `db: "ok"` and sign in at `/admin`. Pause the Vercel project once happy.

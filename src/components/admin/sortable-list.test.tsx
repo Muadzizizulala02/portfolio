@@ -38,14 +38,22 @@ describe("SortableList", () => {
     const onReorder = setup();
     fireEvent.click(screen.getByRole("button", { name: "Move Alpha down" }));
     expect(onReorder).toHaveBeenCalledTimes(1);
-    expect((onReorder.mock.calls[0]?.[0] as Item[]).map((item) => item.id)).toEqual(["b", "a", "c"]);
+    expect((onReorder.mock.calls[0]?.[0] as Item[]).map((item) => item.id)).toEqual([
+      "b",
+      "a",
+      "c",
+    ]);
     expect(items.map((item) => item.id)).toEqual(["a", "b", "c"]);
   });
 
   it("moves an item up", () => {
     const onReorder = setup();
     fireEvent.click(screen.getByRole("button", { name: "Move Gamma up" }));
-    expect((onReorder.mock.calls[0]?.[0] as Item[]).map((item) => item.id)).toEqual(["a", "c", "b"]);
+    expect((onReorder.mock.calls[0]?.[0] as Item[]).map((item) => item.id)).toEqual([
+      "a",
+      "c",
+      "b",
+    ]);
   });
 
   it("marks the first up button and last down button unavailable and ignores them", () => {

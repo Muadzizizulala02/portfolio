@@ -53,7 +53,6 @@ describe("profile actions", () => {
         expect(await counts(db)).toEqual({ profile: 0, links: 1 });
         expect(revalidatePath).not.toHaveBeenCalled();
       }));
-
   });
 
   describe("updateProfile", () => {

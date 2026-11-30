@@ -24,7 +24,13 @@ export function ProfileTextFields({ initial, errors }: ProfileTextFieldsProps) {
     <>
       <FormField name="name" label={FIELD_LABELS.name} errors={errors.name}>
         {(control) => (
-          <input {...control} defaultValue={initial.name} maxLength={100} required className={inputClass} />
+          <input
+            {...control}
+            defaultValue={initial.name}
+            maxLength={100}
+            required
+            className={inputClass}
+          />
         )}
       </FormField>
       <FormField name="headline" label={FIELD_LABELS.headline} errors={errors.headline}>
@@ -43,7 +49,12 @@ export function ProfileTextFields({ initial, errors }: ProfileTextFieldsProps) {
       </FormField>
       <FormField name="currentFocus" label={FIELD_LABELS.currentFocus} errors={errors.currentFocus}>
         {(control) => (
-          <MarkdownEditor {...control} defaultValue={initial.currentFocus} maxLength={2_000} rows={4} />
+          <MarkdownEditor
+            {...control}
+            defaultValue={initial.currentFocus}
+            maxLength={2_000}
+            rows={4}
+          />
         )}
       </FormField>
       <FormField name="contactEmail" label={FIELD_LABELS.contactEmail} errors={errors.contactEmail}>

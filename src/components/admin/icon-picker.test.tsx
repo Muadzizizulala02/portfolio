@@ -31,7 +31,9 @@ describe("IconPicker", () => {
   });
 
   it("keeps the chosen slug in a named hidden input", () => {
-    const { container } = render(<IconPicker search={searchFn} name="platform" value="github" onChange={vi.fn()} />);
+    const { container } = render(
+      <IconPicker search={searchFn} name="platform" value="github" onChange={vi.fn()} />,
+    );
     const hidden = container.querySelector<HTMLInputElement>('input[type="hidden"]');
     expect(hidden?.name).toBe("platform");
     expect(hidden?.value).toBe("github");
@@ -57,7 +59,9 @@ describe("IconPicker", () => {
 
   it("reports the selection and shows the chosen title", async () => {
     const onChange = vi.fn();
-    const { container, rerender } = render(<IconPicker search={searchFn} name="platform" value="" onChange={onChange} />);
+    const { container, rerender } = render(
+      <IconPicker search={searchFn} name="platform" value="" onChange={onChange} />,
+    );
     fireEvent.change(screen.getByRole("searchbox"), { target: { value: "git" } });
     await advance(300);
 
@@ -67,7 +71,9 @@ describe("IconPicker", () => {
     rerender(<IconPicker search={searchFn} name="platform" value="gitlab" onChange={onChange} />);
     expect(hiddenValue(container)).toBe("gitlab");
     expect(screen.getByText("GitLab", { selector: "[data-selected]" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "GitLab" }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("button", { name: "GitLab" }).getAttribute("aria-pressed")).toBe(
+      "true",
+    );
   });
 
   it("does not search for a blank query", async () => {
@@ -122,12 +128,22 @@ describe("IconPicker", () => {
   it("keeps the debounce running when the parent passes a new search function each render", async () => {
     const onChange = vi.fn();
     const { rerender } = render(
-      <IconPicker search={(query) => searchFn(query)} name="platform" value="" onChange={onChange} />,
+      <IconPicker
+        search={(query) => searchFn(query)}
+        name="platform"
+        value=""
+        onChange={onChange}
+      />,
     );
     fireEvent.change(screen.getByRole("searchbox"), { target: { value: "git" } });
     await advance(200);
     rerender(
-      <IconPicker search={(query) => searchFn(query)} name="platform" value="" onChange={onChange} />,
+      <IconPicker
+        search={(query) => searchFn(query)}
+        name="platform"
+        value=""
+        onChange={onChange}
+      />,
     );
     await advance(100);
     expect(searchFn).toHaveBeenCalledTimes(1);

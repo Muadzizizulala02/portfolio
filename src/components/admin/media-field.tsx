@@ -52,7 +52,11 @@ export function MediaField({
       <input type="hidden" name={name} value={media?.id ?? ""} />
       {showCurrent ? <CurrentMedia media={media} noun={noun} baseUrl={publicBaseUrl} /> : null}
       {media ? (
-        <button type="button" className="self-start rounded border px-2 py-1" onClick={() => onChange(null)}>
+        <button
+          type="button"
+          className="self-start rounded border px-2 py-1"
+          onClick={() => onChange(null)}
+        >
           Remove {noun}
         </button>
       ) : null}

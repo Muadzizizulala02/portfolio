@@ -7,7 +7,11 @@ afterEach(cleanup);
 
 describe("FormField", () => {
   it("labels the control and omits aria attributes when valid", () => {
-    render(<FormField name="name" label="Name">{(control) => <input {...control} />}</FormField>);
+    render(
+      <FormField name="name" label="Name">
+        {(control) => <input {...control} />}
+      </FormField>,
+    );
     const input = screen.getByLabelText("Name");
     expect(input.getAttribute("name")).toBe("name");
     expect(input.hasAttribute("aria-invalid")).toBe(false);
@@ -32,8 +36,12 @@ describe("FormField", () => {
   it("generates unique ids for sibling fields", () => {
     render(
       <>
-        <FormField name="a" label="A">{(c) => <input {...c} />}</FormField>
-        <FormField name="b" label="B">{(c) => <input {...c} />}</FormField>
+        <FormField name="a" label="A">
+          {(c) => <input {...c} />}
+        </FormField>
+        <FormField name="b" label="B">
+          {(c) => <input {...c} />}
+        </FormField>
       </>,
     );
     expect(screen.getByLabelText("A").id).not.toBe(screen.getByLabelText("B").id);

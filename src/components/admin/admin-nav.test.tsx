@@ -15,7 +15,10 @@ describe("AdminNav", () => {
     usePathname.mockReturnValue("/admin");
     render(<AdminNav signOutAction={vi.fn()} />);
     const nav = screen.getByRole("navigation", { name: "Admin" });
-    const links = Array.from(nav.querySelectorAll("a")).map((a) => [a.textContent, a.getAttribute("href")]);
+    const links = Array.from(nav.querySelectorAll("a")).map((a) => [
+      a.textContent,
+      a.getAttribute("href"),
+    ]);
     expect(links).toEqual([
       ["Profile", "/admin/profile"],
       ["Skills", "/admin/skills"],
@@ -29,7 +32,9 @@ describe("AdminNav", () => {
   it("marks the current section, including nested routes", () => {
     usePathname.mockReturnValue("/admin/projects/new");
     render(<AdminNav signOutAction={vi.fn()} />);
-    expect(screen.getByRole("link", { name: "Projects" }).getAttribute("aria-current")).toBe("page");
+    expect(screen.getByRole("link", { name: "Projects" }).getAttribute("aria-current")).toBe(
+      "page",
+    );
     expect(screen.getByRole("link", { name: "Profile" }).hasAttribute("aria-current")).toBe(false);
   });
 });
