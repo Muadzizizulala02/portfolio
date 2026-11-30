@@ -12,9 +12,9 @@ vi.mock("@/env", () => ({
 vi.mock("@/features/projects/repository", () => ({ listPublishedProjects }));
 vi.mock("@/features/posts/repository", () => ({ listPublishedPosts }));
 
-import BlogPage, { generateMetadata as blogMetadata } from "./blog/page";
+import BlogPage, { generateMetadata as blogMetadata } from "./blog/(list)/page";
 import NotFound from "./not-found";
-import ProjectsPage, { generateMetadata as projectsMetadata } from "./projects/page";
+import ProjectsPage, { generateMetadata as projectsMetadata } from "./projects/(list)/page";
 
 afterEach(cleanup);
 

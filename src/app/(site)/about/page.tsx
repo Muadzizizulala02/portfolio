@@ -51,28 +51,33 @@ export default async function AboutPage() {
   const resume = resumeMedia?.kind === "file" ? resumeMedia : undefined;
 
   return (
-    <div className="flex flex-col gap-16">
-      <div className="flex flex-col gap-8">
+    <div className="grid gap-8 lg:grid-cols-2 lg:gap-16">
+      <div data-about-column="intro" className="flex min-w-0 flex-col gap-8">
         <PageHeader title="About" intro={profile?.headline} />
-        {bioHtml ? <MarkdownBody html={bioHtml} className="prose" /> : null}
+        {bioHtml ? <MarkdownBody html={bioHtml} className="prose max-w-[35rem]" /> : null}
+        {resume ? (
+          <div>
+            <ResumeLink resume={resume} />
+          </div>
+        ) : null}
       </div>
-      {focusHtml ? (
-        <Section id="focus" title="Current focus">
-          <MarkdownBody html={focusHtml} className="prose" />
-        </Section>
-      ) : null}
-      {nonEmptyGroups.length > 0 ? (
-        <Section id="skills" title="Skills">
-          {nonEmptyGroups.map((group) => (
-            <SkillGroup key={group.category.id} group={group} icons={media} />
-          ))}
-        </Section>
-      ) : null}
-      {resume ? (
-        <div className="border-t pt-10">
-          <ResumeLink resume={resume} />
-        </div>
-      ) : null}
+      <div
+        data-about-column="details"
+        className="flex min-w-0 flex-col gap-8 lg:[&>:first-child]:border-t-0 lg:[&>:first-child]:pt-0"
+      >
+        {focusHtml ? (
+          <Section id="focus" title="Current focus">
+            <MarkdownBody html={focusHtml} className="prose max-w-[35rem]" />
+          </Section>
+        ) : null}
+        {nonEmptyGroups.length > 0 ? (
+          <Section id="skills" title="Skills">
+            {nonEmptyGroups.map((group) => (
+              <SkillGroup key={group.category.id} group={group} icons={media} />
+            ))}
+          </Section>
+        ) : null}
+      </div>
     </div>
   );
 }

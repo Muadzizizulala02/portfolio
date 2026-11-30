@@ -89,10 +89,6 @@
   }
 }
 
-.contribution-graph {
-  max-width: 44rem;
-}
-
 /* Levels step lightness toward the accent so they stay distinct in grayscale. */
 .contribution-cell {
   fill: var(--border);

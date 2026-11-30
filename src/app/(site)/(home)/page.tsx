@@ -59,7 +59,7 @@ function FeaturedProjects({ projects }: { projects: ProjectCardData[] }) {
   return (
     <div data-home-section="projects">
       <Section id="projects" title="Featured projects">
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
           {projects.map((project) => (
             <ProjectCard key={project.id} project={project} />
           ))}
@@ -78,7 +78,7 @@ function FeaturedProjects({ projects }: { projects: ProjectCardData[] }) {
 function Contributions({ username }: { username: string | null }) {
   if (!username) return null;
   return (
-    <div data-home-section="contributions">
+    <div data-home-section="contributions" className="empty:hidden">
       <Suspense fallback={<ContributionsFallback />}>
         <ContributionsSection username={username} />
       </Suspense>
@@ -103,14 +103,21 @@ export default async function HomePage() {
   const avatar = profile.avatarMediaId ? (media[profile.avatarMediaId] ?? null) : null;
 
   return (
-    <div className="flex flex-col gap-16">
-      <div data-home-section="hero" className="flex flex-col gap-6">
-        <Hero profile={profile} avatar={avatar} />
-        <SocialLinks links={links} />
+    <div className="grid gap-8 lg:grid-cols-2 lg:gap-16">
+      <div data-home-column="intro" className="flex min-w-0 flex-col gap-8">
+        <div data-home-section="hero" className="flex flex-col gap-6">
+          <Hero profile={profile} avatar={avatar} />
+          <SocialLinks links={links} />
+        </div>
+        <Contributions username={githubUsername()} />
       </div>
-      <Contributions username={githubUsername()} />
-      <ExperienceSection experiences={experiences} logos={media} />
-      <FeaturedProjects projects={projects} />
+      <div
+        data-home-column="work"
+        className="flex min-w-0 flex-col gap-8 lg:[&>:first-child>section]:border-t-0 lg:[&>:first-child>section]:pt-0"
+      >
+        <ExperienceSection experiences={experiences} logos={media} />
+        <FeaturedProjects projects={projects} />
+      </div>
     </div>
   );
 }

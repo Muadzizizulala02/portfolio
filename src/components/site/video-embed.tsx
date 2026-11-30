@@ -1,6 +1,6 @@
 export function VideoEmbed({ src, title }: { src: string; title: string }) {
   return (
-    <div className="aspect-video overflow-hidden rounded-lg border bg-surface">
+    <div className="aspect-video w-full max-w-5xl overflow-hidden rounded-lg border bg-surface">
       <iframe
         src={src}
         title={title}

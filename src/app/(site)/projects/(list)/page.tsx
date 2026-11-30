@@ -15,10 +15,10 @@ export function generateMetadata(): Metadata {
 export default async function ProjectsPage() {
   const projects = await listPublishedProjects();
   return (
-    <div className="flex flex-col gap-12">
+    <div className="flex flex-col gap-8">
       <PageHeader title="Projects" intro={INTRO} />
       {projects.length > 0 ? (
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {projects.map((project) => (
             <ProjectCard key={project.id} project={project} headingLevel={2} />
           ))}

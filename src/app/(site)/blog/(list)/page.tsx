@@ -15,10 +15,10 @@ export function generateMetadata(): Metadata {
 export default async function BlogPage() {
   const posts = await listPublishedPosts();
   return (
-    <div className="flex flex-col gap-12">
+    <div className="flex flex-col gap-8">
       <PageHeader title="Blog" intro={INTRO} />
       {posts.length > 0 ? (
-        <div className="grid gap-x-6 gap-y-12 sm:grid-cols-2">
+        <div className="grid gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
           {posts.map((post) => (
             <PostCard key={post.id} post={post} headingLevel={2} />
           ))}

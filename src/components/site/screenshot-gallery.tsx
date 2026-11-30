@@ -12,14 +12,14 @@ export function ScreenshotGallery({
 }) {
   if (screenshots.length === 0) return null;
   return (
-    <ul className="grid gap-6">
+    <ul className="grid max-w-5xl gap-6">
       {screenshots.map(({ media, caption }, index) => (
         <li key={media.id}>
           <figure className="flex flex-col gap-2">
             <span className="block aspect-video overflow-hidden rounded-lg border bg-surface">
               <MediaImage
                 media={media}
-                sizes="(min-width: 672px) 624px, 100vw"
+                sizes="(min-width: 1104px) 1024px, 100vw"
                 alt={media.alt || caption || `${title} screenshot ${index + 1}`}
                 className="size-full object-cover"
               />

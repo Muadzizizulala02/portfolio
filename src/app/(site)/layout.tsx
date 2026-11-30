@@ -16,7 +16,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
         Skip to content
       </a>
       <SiteHeader ownerName={ownerName} />
-      <main id="main" className="flex-1 pt-16 sm:pt-24">
+      <main id="main" className="flex-1 pt-10 sm:pt-12">
         <Container>{children}</Container>
       </main>
       <SiteFooter ownerName={ownerName} />

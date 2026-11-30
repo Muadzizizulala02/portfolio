@@ -67,10 +67,10 @@ function ProjectHeader({ project }: { project: ProjectDetail }) {
       <p className="text-lg leading-relaxed text-muted">{project.tagline}</p>
       <ProjectLinks project={project} />
       {project.thumbnail ? (
-        <span className="mt-4 block aspect-video overflow-hidden rounded-lg border bg-surface">
+        <span className="mt-4 block aspect-video max-w-5xl overflow-hidden rounded-lg border bg-surface">
           <MediaImage
             media={project.thumbnail}
-            sizes="(min-width: 672px) 624px, 100vw"
+            sizes="(min-width: 1104px) 1024px, 100vw"
             alt={project.thumbnail.alt || project.title}
             className="size-full object-cover"
           />
@@ -107,9 +107,11 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
   const project = await loadProject((await params).slug);
   if (!project) notFound();
   return (
-    <article className="flex flex-col gap-12">
+    <article className="flex flex-col gap-8">
       <ProjectHeader project={project} />
-      {project.bodyHtml ? <MarkdownBody html={project.bodyHtml} className="prose" /> : null}
+      {project.bodyHtml ? (
+        <MarkdownBody html={project.bodyHtml} className="prose max-w-[35rem]" />
+      ) : null}
       {project.demoEmbedUrl ? (
         <Section id="demo" title="Demo">
           <VideoEmbed src={project.demoEmbedUrl} title={`${project.title} demo video`} />

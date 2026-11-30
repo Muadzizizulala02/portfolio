@@ -29,7 +29,7 @@ export function PostCard({ post, headingLevel = 3 }: PostCardProps) {
         {post.cover ? (
           <MediaImage
             media={post.cover}
-            sizes="(min-width: 640px) 320px, 100vw"
+            sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
             alt=""
             className="size-full object-cover transition-transform group-hover:scale-105"
           />

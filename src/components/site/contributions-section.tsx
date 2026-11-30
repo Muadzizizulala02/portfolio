@@ -19,7 +19,7 @@ export async function ContributionsSection({ username }: { username: string }) {
 
 export function ContributionsFallback() {
   return (
-    <div className="border-t pt-10">
+    <div className="border-t pt-8">
       <div
         aria-hidden="true"
         className={`contribution-graph ${GRAPH_ASPECT} w-full rounded-md bg-surface`}

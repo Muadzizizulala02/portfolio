@@ -128,10 +128,26 @@ describe("Home page", () => {
     expect(order).toEqual(["hero", "contributions", "experience", "projects"]);
   });
 
+  it("puts the introduction in one column, Experience and Projects in the other", async () => {
+    const { container } = await renderHome();
+    const sectionsIn = (column: string) =>
+      [...container.querySelectorAll(`[data-home-column='${column}'] [data-home-section]`)].map(
+        (el) => el.getAttribute("data-home-section"),
+      );
+    expect(sectionsIn("intro")).toEqual(["hero", "contributions"]);
+    expect(sectionsIn("work")).toEqual(["experience", "projects"]);
+  });
+
   it("skips the contribution graph when no GitHub username is configured", async () => {
     repo.githubUsername.mockReturnValue(null);
     const { container } = await renderHome();
     expect(container.querySelector("[data-home-section='contributions']")).toBeNull();
+  });
+
+  it("takes no layout space when the contribution graph renders nothing", async () => {
+    const { container } = await renderHome();
+    const wrapper = container.querySelector("[data-home-section='contributions']");
+    expect(wrapper?.classList.contains("empty:hidden")).toBe(true);
   });
 
   it("omits empty Experience and Project sections", async () => {

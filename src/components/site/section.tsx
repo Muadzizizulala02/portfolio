@@ -9,7 +9,7 @@ type SectionProps = {
 export function Section({ id, title, children }: SectionProps) {
   const headingId = `${id}-title`;
   return (
-    <section id={id} aria-labelledby={headingId} className="flex flex-col gap-6 border-t pt-10">
+    <section id={id} aria-labelledby={headingId} className="flex flex-col gap-6 border-t pt-8">
       <h2 id={headingId} className="text-2xl font-semibold tracking-tight">
         {title}
       </h2>

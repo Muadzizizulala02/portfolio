@@ -107,6 +107,20 @@ describe("About page", () => {
     expect(screen.getByRole("heading", { level: 3 }).textContent).toBe("Languages");
   });
 
+  it("puts the introduction and résumé in one column, focus and Skills in the other", async () => {
+    repo.getProfile.mockResolvedValue({ ...profile, resumeMediaId: RESUME_ID });
+    repo.findMediaById.mockResolvedValue({
+      [RESUME_ID]: { id: RESUME_ID, kind: "file", variantWidths: [], alt: "" },
+    });
+    const { container } = render(await AboutPage());
+    const intro = container.querySelector("[data-about-column='intro']");
+    const details = container.querySelector("[data-about-column='details']");
+    expect(intro?.contains(screen.getByRole("heading", { level: 1 }))).toBe(true);
+    expect(intro?.contains(screen.getByRole("link", { name: /Download résumé/ }))).toBe(true);
+    expect(details?.querySelector("#focus")).toBeTruthy();
+    expect(details?.querySelector("#skills")).toBeTruthy();
+  });
+
   it("gives Skill chips accessible names, and links a Skill that has a url", async () => {
     const { container } = render(await AboutPage());
     const chips = [...container.querySelectorAll("#skills li")];

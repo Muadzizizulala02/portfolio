@@ -35,10 +35,10 @@ function PostHeader({ post }: { post: PostDetail }) {
       <h1 className="font-display text-4xl font-bold sm:text-display">{post.title}</h1>
       <PostMeta post={post} />
       {post.cover ? (
-        <span className="mt-4 block aspect-video overflow-hidden rounded-lg border bg-surface">
+        <span className="mt-4 block aspect-video max-w-5xl overflow-hidden rounded-lg border bg-surface">
           <MediaImage
             media={post.cover}
-            sizes="(min-width: 672px) 624px, 100vw"
+            sizes="(min-width: 1104px) 1024px, 100vw"
             alt={post.cover.alt || post.title}
             className="size-full object-cover"
           />
@@ -54,9 +54,9 @@ export default async function PostPage({ params }: PostPageProps) {
   // No visitor here: the page never reads cookies; ReactionBar's mount request fills in `mine`.
   const reactions = await getReactionSummary(post.id);
   return (
-    <article className="flex flex-col gap-12">
+    <article className="flex flex-col gap-8">
       <PostHeader post={post} />
-      <MarkdownBody html={post.bodyHtml} className="prose" />
+      <MarkdownBody html={post.bodyHtml} className="prose max-w-[35rem]" />
       <footer className="border-t pt-8">
         <ReactionBar slug={post.slug} initial={reactions} />
       </footer>
