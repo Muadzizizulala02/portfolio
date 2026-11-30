@@ -26,9 +26,9 @@ export function PageHeaderSkeleton() {
   );
 }
 
-export function TextSkeleton() {
+export function TextSkeleton({ className = "max-w-[35rem]" }: { className?: string }) {
   return (
-    <div className="flex max-w-[35rem] flex-col gap-3">
+    <div className={`flex flex-col gap-3 ${className}`}>
       <Bone className="h-4 w-full" />
       <Bone className="h-4 w-11/12" />
       <Bone className="h-4 w-full" />

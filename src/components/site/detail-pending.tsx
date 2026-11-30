@@ -19,9 +19,7 @@ export function DetailPending() {
             <Bone className="h-6 w-1/2" />
           </div>
           <Bone className="aspect-video w-full rounded-lg" />
-          <div className="mx-auto w-full max-w-[35rem]">
-            <TextSkeleton />
-          </div>
+          <TextSkeleton className="w-full" />
         </PageSkeleton>
       </div>
     </div>,

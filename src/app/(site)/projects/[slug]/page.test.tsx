@@ -104,6 +104,7 @@ describe("Project page", () => {
     const article = container.querySelector("article")!;
     expect(article.className).toContain("mx-auto");
     expect(article.className).not.toContain("grid-cols-2");
+    expect(container.querySelector(".prose")!.className).not.toContain("max-w-");
   });
 
   it("shows the thumbnail as the first slide of the screenshot slider", async () => {

@@ -94,6 +94,7 @@ describe("Post page", () => {
     expect(article.className).toContain("mx-auto");
     expect(article.className).toContain("text-center");
     expect(container.querySelector(".prose")!.className).toContain("text-left");
+    expect(container.querySelector(".prose")!.className).not.toContain("max-w-");
     expect(container.querySelector("img")!.className).toContain("aspect-video");
   });
 

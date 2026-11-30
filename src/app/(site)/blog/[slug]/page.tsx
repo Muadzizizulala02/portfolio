@@ -55,7 +55,7 @@ export default async function PostPage({ params }: PostPageProps) {
   return (
     <article className="mx-auto flex w-full max-w-4xl flex-col gap-8 text-center">
       <PostHeader post={post} />
-      <MarkdownBody html={post.bodyHtml} className="prose mx-auto max-w-[35rem] text-left" />
+      <MarkdownBody html={post.bodyHtml} className="prose text-left" />
       <footer className="border-t pt-8">
         <ReactionBar slug={post.slug} initial={reactions} />
       </footer>

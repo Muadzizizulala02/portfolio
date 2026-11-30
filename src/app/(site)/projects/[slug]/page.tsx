@@ -116,7 +116,7 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
     <article className="mx-auto flex w-full max-w-4xl flex-col gap-8 text-center">
       <ProjectHeader project={project} />
       {project.bodyHtml ? (
-        <MarkdownBody html={project.bodyHtml} className="prose mx-auto max-w-[35rem] text-left" />
+        <MarkdownBody html={project.bodyHtml} className="prose text-left" />
       ) : null}
       <TechStack project={project} />
       <ScreenshotGallery
