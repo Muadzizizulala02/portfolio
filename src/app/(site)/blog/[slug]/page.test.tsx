@@ -11,7 +11,9 @@ const ReactionBar = vi.hoisted(() =>
 );
 
 vi.mock("next/navigation", () => ({ notFound }));
-vi.mock("@/env", () => ({ env: { PUBLIC_MEDIA_BASE_URL: "https://cdn.example.com" } }));
+vi.mock("@/env", () => ({
+  env: { PUBLIC_MEDIA_BASE_URL: "https://cdn.example.com", SITE_URL: "https://example.com" },
+}));
 vi.mock("@/features/posts/repository", () => ({ getPublishedPost }));
 vi.mock("@/features/reactions/repository", () => ({ getReactionSummary }));
 vi.mock("@/features/reactions/components/reaction-bar", () => ({ ReactionBar }));
@@ -46,16 +48,25 @@ describe("Post page", () => {
     expect(getReactionSummary).not.toHaveBeenCalled();
   });
 
-  it("calls notFound from generateMetadata as well", async () => {
+  it("returns noindex metadata and does not throw from generateMetadata for a missing Post", async () => {
     getPublishedPost.mockResolvedValue(null);
-    await expect(generateMetadata(params("nope"))).rejects.toBe(NOT_FOUND);
+    await expect(generateMetadata(params("nope"))).resolves.toEqual({
+      title: "Not found",
+      robots: { index: false },
+    });
+    expect(notFound).not.toHaveBeenCalled();
   });
 
-  it("titles the page with the Post and describes it with the excerpt", async () => {
-    await expect(generateMetadata(params("why-postgres"))).resolves.toEqual({
+  it("describes the page with the excerpt and sets canonical, openGraph article and twitter", async () => {
+    const meta = await generateMetadata(params("why-postgres"));
+    expect(meta).toMatchObject({
       title: "Why the queue lives in Postgres",
       description: "Dropping Redis from a side project.",
+      alternates: { canonical: "https://example.com/blog/why-postgres" },
+      openGraph: { type: "article", url: "https://example.com/blog/why-postgres" },
+      twitter: { card: "summary_large_image" },
     });
+    expect(meta.openGraph).toMatchObject({ publishedTime: "2026-10-14T09:00:00.000Z" });
   });
 
   it("renders the article with date, read time, cover and prose body", async () => {

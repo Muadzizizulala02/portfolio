@@ -7,7 +7,9 @@ const notFound = vi.hoisted(() => vi.fn());
 const getPublishedProject = vi.hoisted(() => vi.fn());
 
 vi.mock("next/navigation", () => ({ notFound }));
-vi.mock("@/env", () => ({ env: { PUBLIC_MEDIA_BASE_URL: "https://cdn.example.com" } }));
+vi.mock("@/env", () => ({
+  env: { PUBLIC_MEDIA_BASE_URL: "https://cdn.example.com", SITE_URL: "https://example.com" },
+}));
 vi.mock("@/features/projects/repository", () => ({ getPublishedProject }));
 vi.mock("@/features/github/components/repo-stats-badge", () => ({
   RepoStatsBadge: ({ repo }: { repo: string }) => <span data-testid="repo-stats">{repo}</span>,
@@ -53,15 +55,22 @@ describe("Project page", () => {
     expect(notFound).toHaveBeenCalledTimes(1);
   });
 
-  it("calls notFound from generateMetadata as well", async () => {
+  it("returns noindex metadata and does not throw from generateMetadata for a missing Project", async () => {
     getPublishedProject.mockResolvedValue(null);
-    await expect(generateMetadata(params("nope"))).rejects.toBe(NOT_FOUND);
+    await expect(generateMetadata(params("nope"))).resolves.toEqual({
+      title: "Not found",
+      robots: { index: false },
+    });
+    expect(notFound).not.toHaveBeenCalled();
   });
 
-  it("titles the page with the Project and describes it with the tagline", async () => {
-    await expect(generateMetadata(params("ledgerline"))).resolves.toEqual({
+  it("describes the page with the tagline and sets canonical, openGraph and twitter", async () => {
+    await expect(generateMetadata(params("ledgerline"))).resolves.toMatchObject({
       title: "Ledgerline",
       description: "Self-hosted invoicing with Stripe sync",
+      alternates: { canonical: "https://example.com/projects/ledgerline" },
+      openGraph: { type: "website", url: "https://example.com/projects/ledgerline" },
+      twitter: { card: "summary_large_image" },
     });
   });
 

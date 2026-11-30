@@ -6,13 +6,15 @@ import { postCard, projectCard } from "@tests/site-fixtures";
 const listPublishedProjects = vi.hoisted(() => vi.fn());
 const listPublishedPosts = vi.hoisted(() => vi.fn());
 
-vi.mock("@/env", () => ({ env: { PUBLIC_MEDIA_BASE_URL: "https://cdn.example.com" } }));
+vi.mock("@/env", () => ({
+  env: { PUBLIC_MEDIA_BASE_URL: "https://cdn.example.com", SITE_URL: "https://example.com" },
+}));
 vi.mock("@/features/projects/repository", () => ({ listPublishedProjects }));
 vi.mock("@/features/posts/repository", () => ({ listPublishedPosts }));
 
-import BlogPage from "./blog/page";
+import BlogPage, { generateMetadata as blogMetadata } from "./blog/page";
 import NotFound from "./not-found";
-import ProjectsPage from "./projects/page";
+import ProjectsPage, { generateMetadata as projectsMetadata } from "./projects/page";
 
 afterEach(cleanup);
 
@@ -59,6 +61,27 @@ describe("Blog page", () => {
     listPublishedPosts.mockResolvedValue([]);
     render(await BlogPage());
     expect(screen.getByText("No posts published yet.")).toBeTruthy();
+  });
+});
+
+describe("list page metadata", () => {
+  it("titles, describes and canonicalises the Projects page", () => {
+    expect(projectsMetadata()).toMatchObject({
+      title: "Projects",
+      description: expect.stringContaining("built"),
+      alternates: { canonical: "https://example.com/projects" },
+      openGraph: { url: "https://example.com/projects" },
+      twitter: { card: "summary_large_image" },
+    });
+  });
+
+  it("titles, describes and canonicalises the Blog page", () => {
+    expect(blogMetadata()).toMatchObject({
+      title: "Blog",
+      description: expect.stringContaining("software"),
+      alternates: { canonical: "https://example.com/blog" },
+      openGraph: { url: "https://example.com/blog" },
+    });
   });
 });
 

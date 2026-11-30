@@ -8,21 +8,25 @@ import { getPublishedPost } from "@/features/posts/repository";
 import type { PostDetail } from "@/features/posts/schema";
 import { ReactionBar } from "@/features/reactions/components/reaction-bar";
 import { getReactionSummary } from "@/features/reactions/repository";
+import { NOT_FOUND_METADATA, pageMetadata } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
 type PostPageProps = { params: Promise<{ slug: string }> };
 
 // generateMetadata and the page read the same Post within one request.
-const loadPost = cache(async (slug: string): Promise<PostDetail> => {
-  const post = await getPublishedPost(slug);
-  if (!post) notFound();
-  return post;
-});
+const loadPost = cache(getPublishedPost);
 
 export async function generateMetadata({ params }: PostPageProps): Promise<Metadata> {
-  const post = await loadPost((await params).slug);
-  return { title: post.title, description: post.excerpt };
+  const { slug } = await params;
+  const post = await loadPost(slug);
+  if (!post) return NOT_FOUND_METADATA;
+  return pageMetadata({
+    title: post.title,
+    description: post.excerpt,
+    path: `/blog/${post.slug}`,
+    publishedAt: post.publishedAt,
+  });
 }
 
 function PostHeader({ post }: { post: PostDetail }) {
@@ -46,6 +50,7 @@ function PostHeader({ post }: { post: PostDetail }) {
 
 export default async function PostPage({ params }: PostPageProps) {
   const post = await loadPost((await params).slug);
+  if (!post) notFound();
   // No visitor here: the page never reads cookies; ReactionBar's mount request fills in `mine`.
   const reactions = await getReactionSummary(post.id);
   return (

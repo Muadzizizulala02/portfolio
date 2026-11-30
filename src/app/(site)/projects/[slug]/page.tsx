@@ -11,21 +11,24 @@ import { RepoStatsBadge } from "@/features/github/components/repo-stats-badge";
 import { MediaImage } from "@/features/media/components/media-image";
 import { getPublishedProject } from "@/features/projects/repository";
 import type { ProjectDetail } from "@/features/projects/schema";
+import { NOT_FOUND_METADATA, pageMetadata } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
 type ProjectPageProps = { params: Promise<{ slug: string }> };
 
 // generateMetadata and the page read the same Project within one request.
-const loadProject = cache(async (slug: string): Promise<ProjectDetail> => {
-  const project = await getPublishedProject(slug);
-  if (!project) notFound();
-  return project;
-});
+const loadProject = cache(getPublishedProject);
 
 export async function generateMetadata({ params }: ProjectPageProps): Promise<Metadata> {
-  const project = await loadProject((await params).slug);
-  return { title: project.title, description: project.tagline };
+  const { slug } = await params;
+  const project = await loadProject(slug);
+  if (!project) return NOT_FOUND_METADATA;
+  return pageMetadata({
+    title: project.title,
+    description: project.tagline,
+    path: `/projects/${project.slug}`,
+  });
 }
 
 const linkClass = "text-[0.9375rem] text-accent underline-offset-4 hover:underline";
@@ -102,6 +105,7 @@ function TechStack({ project }: { project: ProjectDetail }) {
 
 export default async function ProjectPage({ params }: ProjectPageProps) {
   const project = await loadProject((await params).slug);
+  if (!project) notFound();
   return (
     <article className="flex flex-col gap-12">
       <ProjectHeader project={project} />

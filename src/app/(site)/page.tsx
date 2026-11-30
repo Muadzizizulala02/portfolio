@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import {
@@ -14,11 +15,27 @@ import type { Experience } from "@/features/experience/schema";
 import { githubUsername } from "@/features/github/username";
 import { findMediaById } from "@/features/media/repository";
 import type { Media } from "@/features/media/schema";
-import { getProfile, listSocialLinks } from "@/features/profile/repository";
+import { getCachedProfile } from "@/features/profile/cached";
+import { FALLBACK_OWNER_NAME } from "@/features/profile/owner-name";
+import { listSocialLinks } from "@/features/profile/repository";
 import { listPublishedProjects } from "@/features/projects/repository";
 import type { ProjectCard as ProjectCardData } from "@/features/projects/schema";
+import { SITE_DESCRIPTION, pageMetadata } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const profile = await getCachedProfile();
+  const name = profile?.name ?? FALLBACK_OWNER_NAME;
+  return {
+    ...pageMetadata({
+      title: name,
+      description: profile?.headline || SITE_DESCRIPTION,
+      path: "/",
+    }),
+    title: { absolute: name },
+  };
+}
 
 function ExperienceSection({
   experiences,
@@ -70,7 +87,7 @@ function Contributions({ username }: { username: string | null }) {
 }
 
 export default async function HomePage() {
-  const profile = await getProfile();
+  const profile = await getCachedProfile();
   if (!profile) return <PageHeader title="Portfolio coming soon" intro="Check back shortly." />;
 
   const [links, experiences, projects] = await Promise.all([

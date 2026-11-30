@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { Bricolage_Grotesque, IBM_Plex_Mono } from "next/font/google";
 import { ThemeProvider } from "@/components/site/theme-provider";
+import { loadOwnerName } from "@/features/profile/owner-name";
+import { rootMetadata } from "@/lib/seo";
 import "./globals.css";
 
 const bricolage = Bricolage_Grotesque({
@@ -15,10 +17,9 @@ const plexMono = IBM_Plex_Mono({
   weight: ["400", "500"],
 });
 
-export const metadata: Metadata = {
-  title: "Portfolio",
-  description: "Projects, writing and experience.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  return rootMetadata(await loadOwnerName());
+}
 
 // suppressHydrationWarning: next-themes' inline script sets the theme class and color-scheme on
 // <html> before hydration, so the server and client attributes legitimately differ.

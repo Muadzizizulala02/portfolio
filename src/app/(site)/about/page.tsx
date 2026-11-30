@@ -5,14 +5,18 @@ import { SkillGroup } from "@/components/site/skill-group";
 import { findMediaById } from "@/features/media/repository";
 import type { Media } from "@/features/media/schema";
 import { mediaUrl } from "@/features/media/url";
-import { getProfile } from "@/features/profile/repository";
+import { getCachedProfile } from "@/features/profile/cached";
 import type { Profile } from "@/features/profile/schema";
 import { listSkillsByCategory } from "@/features/skills/repository";
 import { renderMarkdown } from "@/lib/markdown";
+import { pageMetadata } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = { title: "About" };
+export async function generateMetadata(): Promise<Metadata> {
+  const profile = await getCachedProfile();
+  return pageMetadata({ title: "About", description: profile?.headline, path: "/about" });
+}
 
 async function renderOptional(md: string | undefined): Promise<string | null> {
   return md?.trim() ? renderMarkdown(md) : null;
@@ -35,7 +39,7 @@ function mediaIds(profile: Profile | null, iconIds: (string | null)[]): string[]
 }
 
 export default async function AboutPage() {
-  const [profile, groups] = await Promise.all([getProfile(), listSkillsByCategory()]);
+  const [profile, groups] = await Promise.all([getCachedProfile(), listSkillsByCategory()]);
   const nonEmptyGroups = groups.filter((group) => group.skills.length > 0);
   const iconIds = nonEmptyGroups.flatMap((group) => group.skills.map((skill) => skill.iconMediaId));
   const [media, bioHtml, focusHtml] = await Promise.all([

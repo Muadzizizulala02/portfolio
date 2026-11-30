@@ -12,7 +12,9 @@ const repo = vi.hoisted(() => ({
   githubUsername: vi.fn(),
 }));
 
-vi.mock("@/env", () => ({ env: { PUBLIC_MEDIA_BASE_URL: "https://cdn.example.com" } }));
+vi.mock("@/env", () => ({
+  env: { PUBLIC_MEDIA_BASE_URL: "https://cdn.example.com", SITE_URL: "https://example.com" },
+}));
 vi.mock("@/features/profile/repository", () => ({
   getProfile: repo.getProfile,
   listSocialLinks: repo.listSocialLinks,
@@ -30,7 +32,7 @@ vi.mock("@/components/site/contributions-section", () => ({
   ),
 }));
 
-import HomePage from "./page";
+import HomePage, { generateMetadata } from "./page";
 
 const profile = {
   id: 1,
@@ -77,6 +79,22 @@ describe("Home page", () => {
     repo.listPublishedProjects.mockReset().mockResolvedValue([projectCard()]);
     repo.findMediaById.mockReset().mockResolvedValue({});
     repo.githubUsername.mockReset().mockReturnValue("ada");
+  });
+
+  it("uses the Profile name as the whole title and the headline as the description", async () => {
+    await expect(generateMetadata()).resolves.toMatchObject({
+      title: { absolute: "Ada Lovelace" },
+      description: "Engineer of analytical engines",
+      alternates: { canonical: "https://example.com/" },
+      openGraph: { url: "https://example.com/", title: "Ada Lovelace" },
+    });
+  });
+
+  it("falls back to the site title and description before a Profile exists", async () => {
+    repo.getProfile.mockResolvedValue(null);
+    const meta = await generateMetadata();
+    expect(meta.title).toEqual({ absolute: "Portfolio" });
+    expect(meta.description).toBe("Projects, writing and experience.");
   });
 
   it("renders a calm coming-soon message before any Profile exists", async () => {

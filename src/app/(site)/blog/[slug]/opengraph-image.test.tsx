@@ -1,0 +1,54 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const getPublishedPost = vi.hoisted(() => vi.fn());
+const loadOwnerName = vi.hoisted(() => vi.fn());
+const renderOgImage = vi.hoisted(() =>
+  vi.fn<(card: unknown) => Response>(() => new Response("png")),
+);
+
+vi.mock("@/features/posts/repository", () => ({ getPublishedPost }));
+vi.mock("@/features/profile/owner-name", () => ({ loadOwnerName }));
+vi.mock("@/lib/og-image", () => ({ renderOgImage }));
+
+import Image, { contentType, dynamic, size } from "./opengraph-image";
+
+const params = (slug: string) => ({ params: Promise.resolve({ slug }) });
+
+describe("Post opengraph-image", () => {
+  beforeEach(() => {
+    getPublishedPost.mockReset();
+    loadOwnerName.mockReset().mockResolvedValue("Ada");
+    renderOgImage.mockClear();
+  });
+
+  it("declares a per-request 1200x630 PNG", () => {
+    expect(dynamic).toBe("force-dynamic");
+    expect(size).toEqual({ width: 1200, height: 630 });
+    expect(contentType).toBe("image/png");
+  });
+
+  it("draws the published Post's title and excerpt with the owner name", async () => {
+    getPublishedPost.mockResolvedValue({ title: "Why Postgres", excerpt: "A queue" });
+    await Image(params("why-postgres"));
+    expect(getPublishedPost).toHaveBeenCalledWith("why-postgres");
+    expect(renderOgImage).toHaveBeenCalledWith({
+      title: "Why Postgres",
+      subtitle: "A queue",
+      owner: "Ada",
+    });
+  });
+
+  it("draws the generic site card for a draft or unknown slug, revealing nothing", async () => {
+    getPublishedPost.mockResolvedValue(null);
+    await Image(params("secret-draft"));
+    const card = renderOgImage.mock.calls[0]?.[0] as unknown as Record<string, string>;
+    expect(card.title).toBe("Ada");
+    expect(JSON.stringify(card)).not.toContain("secret");
+  });
+
+  it("draws the generic site card when the lookup throws", async () => {
+    getPublishedPost.mockRejectedValue(new Error("db down"));
+    await expect(Image(params("x"))).resolves.toBeInstanceOf(Response);
+    expect(renderOgImage.mock.calls[0]?.[0]).toMatchObject({ title: "Ada" });
+  });
+});

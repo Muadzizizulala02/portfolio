@@ -95,6 +95,14 @@ export async function listPublishedPosts(): Promise<PostCard[]> {
   return toCards(rows);
 }
 
+export async function listPublishedPostEntries(): Promise<{ slug: string; updatedAt: Date }[]> {
+  return db
+    .select({ slug: posts.slug, updatedAt: posts.updatedAt })
+    .from(posts)
+    .where(eq(posts.status, "published"))
+    .orderBy(sql`${posts.publishedAt} desc nulls last`, desc(posts.id));
+}
+
 export async function getPublishedPost(slug: string): Promise<PostDetail | null> {
   const [row] = await db
     .select()

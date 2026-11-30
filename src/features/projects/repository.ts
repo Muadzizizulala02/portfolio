@@ -174,6 +174,16 @@ export async function listPublishedProjects(
   return toCards(await selectProjects(where));
 }
 
+export async function listPublishedProjectEntries(): Promise<
+  { slug: string; updatedAt: Date }[]
+> {
+  return db
+    .select({ slug: projects.slug, updatedAt: projects.updatedAt })
+    .from(projects)
+    .where(eq(projects.status, "published"))
+    .orderBy(...projectOrder);
+}
+
 export async function listAllProjects(): Promise<ProjectCard[]> {
   return toCards(await selectProjects(undefined));
 }

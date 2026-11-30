@@ -9,7 +9,9 @@ const repo = vi.hoisted(() => ({
   renderMarkdown: vi.fn(async (md: string) => `<p>${md}</p>`),
 }));
 
-vi.mock("@/env", () => ({ env: { PUBLIC_MEDIA_BASE_URL: "https://cdn.example.com" } }));
+vi.mock("@/env", () => ({
+  env: { PUBLIC_MEDIA_BASE_URL: "https://cdn.example.com", SITE_URL: "https://example.com" },
+}));
 vi.mock("@/features/profile/repository", () => ({ getProfile: repo.getProfile }));
 vi.mock("@/features/skills/repository", () => ({
   listSkillsByCategory: repo.listSkillsByCategory,
@@ -17,7 +19,7 @@ vi.mock("@/features/skills/repository", () => ({
 vi.mock("@/features/media/repository", () => ({ findMediaById: repo.findMediaById }));
 vi.mock("@/lib/markdown", () => ({ renderMarkdown: repo.renderMarkdown }));
 
-import AboutPage from "./page";
+import AboutPage, { generateMetadata } from "./page";
 
 const RESUME_ID = "r1";
 const profile = {
@@ -74,6 +76,22 @@ describe("About page", () => {
     repo.getProfile.mockReset().mockResolvedValue(profile);
     repo.listSkillsByCategory.mockReset().mockResolvedValue(skillGroups);
     repo.findMediaById.mockReset().mockResolvedValue({});
+  });
+
+  it("describes the page with the Profile headline and sets the canonical URL", async () => {
+    await expect(generateMetadata()).resolves.toMatchObject({
+      title: "About",
+      description: "Engineer",
+      alternates: { canonical: "https://example.com/about" },
+      openGraph: { url: "https://example.com/about" },
+    });
+  });
+
+  it("describes the page without a headline before a Profile exists", async () => {
+    repo.getProfile.mockResolvedValue(null);
+    const meta = await generateMetadata();
+    expect(meta.title).toBe("About");
+    expect(meta).not.toHaveProperty("description");
   });
 
   it("renders bio, current focus and Skills grouped by Skill Category, in spec order", async () => {

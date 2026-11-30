@@ -51,4 +51,25 @@ describe("renderMarkdown", () => {
     const html = await renderMarkdown('<p style="color:red">x</p>');
     expect(html).not.toContain("style=");
   });
+
+  describe("heading levels", () => {
+    const headingTags = (html: string) => [...html.matchAll(/<(h[1-6])[\s>]/g)].map((m) => m[1]);
+
+    it("demotes every heading one level so a body never adds an h1", async () => {
+      const html = await renderMarkdown("# a\n\n## b\n\n### c\n\n#### d\n\n##### e");
+      expect(headingTags(html)).toEqual(["h2", "h3", "h4", "h5", "h6"]);
+    });
+
+    it("caps at h6", async () => {
+      expect(headingTags(await renderMarkdown("###### deepest"))).toEqual(["h6"]);
+    });
+
+    it("demotes setext headings", async () => {
+      expect(headingTags(await renderMarkdown("Title\n=====\n\nSub\n---"))).toEqual(["h2", "h3"]);
+    });
+
+    it("keeps the heading text", async () => {
+      expect(await renderMarkdown("# Title *here*")).toContain("Title <em>here</em></h2>");
+    });
+  });
 });
