@@ -11,6 +11,8 @@ const certificates = (count: number) =>
     id: `c${index}`,
     title: `Certificate ${index + 1}`,
     media: { id: `m${index}`, kind: "file" } as Media,
+    iconSlug: null as string | null,
+    iconMedia: null as Media | null,
   }));
 
 const cards = (container: HTMLElement) => [...container.querySelectorAll("li")];
@@ -24,6 +26,26 @@ describe("CertificateList", () => {
     const half = titles.length / 2;
     expect(titles.slice(0, half)).toEqual(titles.slice(half));
     expect(screen.getByRole("list").className).toContain("marquee-track");
+  });
+
+  it("shows the searched or uploaded logo in place of the PDF label", () => {
+    const [searched, uploaded, plain] = certificates(3);
+    const image = { id: "logo", kind: "image", variantWidths: [320] } as unknown as Media;
+    const { container } = render(
+      <CertificateList
+        certificates={[
+          { ...searched!, iconSlug: "github" },
+          { ...uploaded!, iconMedia: image },
+          plain!,
+        ]}
+      />,
+    );
+    const [first, second, third] = cards(container);
+    expect(first!.querySelector("svg")).toBeTruthy();
+    expect(second!.querySelector("img")?.getAttribute("src")).toContain("/media/logo/");
+    expect(first!.textContent).not.toContain("PDF");
+    expect(third!.textContent).toContain("PDF");
+    expect(screen.getByRole("link", { name: /Certificate 1/ })).toBeTruthy();
   });
 
   it.each([1, 3, 12])("fills the row when there are %i certificates", (count) => {

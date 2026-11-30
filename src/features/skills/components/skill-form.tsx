@@ -2,6 +2,7 @@
 
 import type { FormEvent } from "react";
 import { ErrorSummary } from "@/components/admin/error-summary";
+import { IconFields } from "@/components/admin/icon-fields";
 import { FormActions } from "@/components/admin/form-actions";
 import { useActionSubmit } from "@/components/admin/use-action-submit";
 import { useOnSaved } from "@/components/admin/use-on-saved";
@@ -10,7 +11,6 @@ import { createSkill, updateSkill } from "../actions";
 import { formDataToSkillInput } from "../form-data";
 import type { Skill, SkillCategory, SkillInput } from "../schema";
 import { SkillFields } from "./skill-fields";
-import { SkillIconFields } from "./skill-icon-fields";
 
 type SkillFormProps = {
   categories: readonly SkillCategory[];
@@ -68,7 +68,8 @@ export function SkillForm({
         defaultCategoryId={defaultCategoryId}
         errors={errors}
       />
-      <SkillIconFields
+      <IconFields
+        alt="Skill icon"
         initialSlug={skill?.iconSlug ?? ""}
         initialMedia={iconMedia}
         publicBaseUrl={publicBaseUrl}

@@ -1,10 +1,31 @@
+import { SimpleIcon } from "@/components/simple-icon";
 import type { Certificate } from "@/features/certificates/schema";
+import { MediaImage } from "@/features/media/components/media-image";
 import { mediaUrl } from "@/features/media/url";
 import { ExternalLink } from "./external-link";
 
 // Each half of the loop must be wider than the column, or a gap scrolls into view.
 const MIN_CARDS_PER_HALF = 8;
 const SECONDS_PER_CARD = 4;
+
+function Logo({ certificate }: { certificate: Certificate }) {
+  const { iconSlug, iconMedia } = certificate;
+  if (iconSlug) {
+    return (
+      <span aria-hidden="true">
+        <SimpleIcon slug={iconSlug} className="size-6" />
+      </span>
+    );
+  }
+  if (iconMedia) {
+    return <MediaImage media={iconMedia} sizes="48px" alt="" className="size-6 object-contain" />;
+  }
+  return (
+    <span aria-hidden="true" className="font-mono text-xs font-medium text-accent">
+      PDF
+    </span>
+  );
+}
 
 type CardProps = { certificate: Certificate; duplicate: boolean };
 
@@ -20,9 +41,7 @@ function CertificateCard({ certificate, duplicate }: CardProps) {
         tabIndex={duplicate ? -1 : undefined}
         className="flex h-full flex-col gap-2 rounded-lg border bg-surface p-3 transition-colors hover:border-muted"
       >
-        <span aria-hidden="true" className="font-mono text-xs font-medium text-accent">
-          PDF
-        </span>
+        <Logo certificate={certificate} />
         <span className="line-clamp-3 text-sm leading-snug">{title}</span>
       </ExternalLink>
     </li>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ConfirmDelete } from "@/components/admin/confirm-delete";
+import { RowActions } from "@/components/admin/row-actions";
 import { useRunAction } from "@/components/admin/use-run-action";
 import { publicMediaUrl } from "@/features/media/public-url";
 import { deleteCertificate } from "../actions";
@@ -15,38 +15,47 @@ type RowProps = {
 };
 
 function CertificateRow({ certificate, publicBaseUrl, onNotice }: RowProps) {
+  const [editing, setEditing] = useState(false);
   const { run, error, pending } = useRunAction();
   const { id, title, media } = certificate;
+
+  if (editing) {
+    return (
+      <CertificateForm
+        certificate={certificate}
+        publicBaseUrl={publicBaseUrl}
+        onCancel={() => setEditing(false)}
+        onSaved={() => {
+          setEditing(false);
+          onNotice(`Saved ${title}.`);
+        }}
+      />
+    );
+  }
 
   return (
     <article aria-label={title} className="flex flex-col gap-2 rounded border p-4">
       <h3 className="font-bold">{title}</h3>
-      <div className="flex flex-wrap items-center gap-3">
-        <a
-          href={publicMediaUrl(media, undefined, publicBaseUrl)}
-          target="_blank"
-          rel="noreferrer"
-          className="underline"
-        >
-          View PDF
-        </a>
-        <ConfirmDelete
-          subject={title}
-          className="rounded border px-2 py-1"
-          pending={pending}
-          onConfirm={() =>
-            run(
-              () => deleteCertificate(id),
-              () => onNotice(`Deleted ${title}.`),
-            )
-          }
-        />
-      </div>
-      {error ? (
-        <p role="alert" className="text-sm text-danger">
-          {error}
-        </p>
-      ) : null}
+      <a
+        href={publicMediaUrl(media, undefined, publicBaseUrl)}
+        target="_blank"
+        rel="noreferrer"
+        className="self-start underline"
+      >
+        View PDF
+      </a>
+      <RowActions
+        subject={title}
+        pending={pending}
+        error={error}
+        onEdit={() => setEditing(true)}
+        onDelete={() =>
+          run(
+            () => deleteCertificate(id),
+            () => onNotice(`Deleted ${title}.`),
+          )
+        }
+      />
     </article>
   );
 }

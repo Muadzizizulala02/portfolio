@@ -7,5 +7,7 @@ export const certificates = pgTable("certificates", {
   mediaId: uuid()
     .notNull()
     .references(() => media.id, { onDelete: "restrict" }),
+  iconSlug: text(),
+  iconMediaId: uuid().references(() => media.id, { onDelete: "set null" }),
   createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
 });

@@ -7,12 +7,14 @@ import { searchIconsAction } from "@/components/admin/search-icons";
 import type { Media } from "@/features/media/schema";
 import type { FieldErrors } from "@/lib/action-result";
 
-type SkillIconFieldsProps = {
+type IconFieldsProps = {
   initialSlug: string;
   initialMedia: Media | null;
   publicBaseUrl: string;
   errors: FieldErrors;
   onEdit: () => void;
+  noun?: "icon" | "logo";
+  alt: string;
 };
 
 function FieldErrorList({ messages }: { messages?: readonly string[] }) {
@@ -47,13 +49,15 @@ function useExclusiveIcon(initialSlug: string, initialMedia: Media | null, onEdi
   };
 }
 
-export function SkillIconFields({
+export function IconFields({
   initialSlug,
   initialMedia,
   publicBaseUrl,
   errors,
   onEdit,
-}: SkillIconFieldsProps) {
+  noun = "icon",
+  alt,
+}: IconFieldsProps) {
   const { slug, media, chooseSlug, chooseMedia } = useExclusiveIcon(
     initialSlug,
     initialMedia,
@@ -62,15 +66,22 @@ export function SkillIconFields({
 
   return (
     <fieldset className="flex flex-col gap-3 rounded border p-3">
-      <legend className="px-1 font-medium">Icon</legend>
-      <IconPicker name="iconSlug" value={slug} onChange={chooseSlug} search={searchIconsAction} />
+      <legend className="px-1 font-medium capitalize">{noun}</legend>
+      <IconPicker
+        name="iconSlug"
+        value={slug}
+        onChange={chooseSlug}
+        search={searchIconsAction}
+        label={`Search ${noun}s`}
+        emptyText={`No ${noun} chosen`}
+      />
       {slug ? (
         <button
           type="button"
           className="self-start rounded border px-2 py-1"
           onClick={() => chooseSlug("")}
         >
-          Remove icon
+          Remove {noun}
         </button>
       ) : null}
       <FieldErrorList messages={errors.iconSlug} />
@@ -78,12 +89,12 @@ export function SkillIconFields({
       <MediaField
         name="iconMediaId"
         kind="image"
-        noun="icon"
+        noun={noun}
         media={media}
         onChange={chooseMedia}
         publicBaseUrl={publicBaseUrl}
         errors={errors.iconMediaId}
-        alt="Skill icon"
+        alt={alt}
       />
     </fieldset>
   );

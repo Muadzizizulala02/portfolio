@@ -11,6 +11,7 @@ type IconPickerProps = {
   onChange: (slug: string, icon: IconSummary) => void;
   search: (query: string) => Promise<ActionResult<IconSummary[]>>;
   label?: string;
+  emptyText?: string;
 };
 
 function statusText(state: SearchState<IconSummary>): string {
@@ -63,6 +64,7 @@ export function IconPicker({
   onChange,
   search,
   label = "Search icons",
+  emptyText = "No platform chosen",
 }: IconPickerProps) {
   const inputId = useId();
   const [query, setQuery] = useState("");
@@ -80,7 +82,7 @@ export function IconPicker({
       <input type="hidden" name={name} value={value} />
       <p className="flex items-center gap-2">
         {chosen ? <Swatch hex={chosen.hex} /> : null}
-        <span data-selected>{chosen?.title ?? (value || "No platform chosen")}</span>
+        <span data-selected>{chosen?.title ?? (value || emptyText)}</span>
       </p>
       <label htmlFor={inputId}>{label}</label>
       <input
