@@ -23,7 +23,7 @@ function PlayIcon() {
       aria-hidden="true"
       className="pointer-events-none absolute inset-0 grid place-items-center"
     >
-      <span className="grid size-12 place-items-center rounded-full bg-black/60 text-white">▶</span>
+      <span className="grid size-12 place-items-center rounded-full bg-bg/80 text-fg">▶</span>
     </span>
   );
 }

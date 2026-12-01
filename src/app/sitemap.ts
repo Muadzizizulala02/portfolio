@@ -6,7 +6,7 @@ import { siteUrl } from "@/lib/seo";
 // The build has no database, so the sitemap is generated per request.
 export const dynamic = "force-dynamic";
 
-const STATIC_PATHS = ["/", "/about", "/projects", "/blog"];
+const STATIC_PATHS = ["/", "/about", "/projects", "/blog", "/gallery"];
 
 type Entry = { slug: string; updatedAt: Date };
 

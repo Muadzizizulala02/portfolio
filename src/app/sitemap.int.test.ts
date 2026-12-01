@@ -17,6 +17,7 @@ const STATIC_URLS = [
   "https://example.com/about",
   "https://example.com/projects",
   "https://example.com/blog",
+  "https://example.com/gallery",
 ];
 
 async function publishProject(slug: string) {

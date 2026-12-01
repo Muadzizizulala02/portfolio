@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import HomeLoading from "./(home)/loading";
 import AboutLoading from "./about/loading";
 import BlogLoading from "./blog/(list)/loading";
+import GalleryLoading from "./gallery/loading";
 import ProjectsLoading from "./projects/(list)/loading";
 
 afterEach(cleanup);
@@ -16,6 +17,7 @@ describe("tab loading skeletons", () => {
     ["About", AboutLoading],
     ["Projects", ProjectsLoading],
     ["Blog", BlogLoading],
+    ["Gallery", GalleryLoading],
   ])("%s announces loading and hides the placeholder shapes", (_, Loading) => {
     const { container } = render(<Loading />);
     expect(screen.getByRole("status").textContent).toBe("Loading page");

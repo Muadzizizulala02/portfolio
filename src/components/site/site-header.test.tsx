@@ -21,7 +21,7 @@ function renderHeader() {
 afterEach(cleanup);
 
 describe("SiteHeader", () => {
-  it("links the Owner's name home and offers About, Projects and Blog plus the theme toggle", () => {
+  it("links the Owner's name home and offers About, Projects, Blog and Gallery plus the theme toggle", () => {
     usePathname.mockReturnValue("/");
     renderHeader();
 
@@ -34,6 +34,7 @@ describe("SiteHeader", () => {
       ["About", "/about"],
       ["Projects", "/projects"],
       ["Blog", "/blog"],
+      ["Gallery", "/gallery"],
     ]);
     expect(screen.getByRole("button", { name: /theme/i })).toBeTruthy();
   });

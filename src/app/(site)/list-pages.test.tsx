@@ -5,14 +5,17 @@ import { postCard, projectCard } from "@tests/site-fixtures";
 
 const listPublishedProjects = vi.hoisted(() => vi.fn());
 const listPublishedPosts = vi.hoisted(() => vi.fn());
+const listGalleryPage = vi.hoisted(() => vi.fn());
 
 vi.mock("@/env", () => ({
   env: { PUBLIC_MEDIA_BASE_URL: "https://cdn.example.com", SITE_URL: "https://example.com" },
 }));
 vi.mock("@/features/projects/repository", () => ({ listPublishedProjects }));
 vi.mock("@/features/posts/repository", () => ({ listPublishedPosts }));
+vi.mock("@/features/gallery/repository", () => ({ listGalleryPage }));
 
 import BlogPage, { generateMetadata as blogMetadata } from "./blog/(list)/page";
+import GalleryPage from "./gallery/page";
 import NotFound from "./not-found";
 import ProjectsPage, { generateMetadata as projectsMetadata } from "./projects/(list)/page";
 
@@ -98,5 +101,35 @@ describe("Not found page", () => {
     render(<NotFound />);
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Page not found");
     expect(screen.getByRole("link", { name: "Back to home" }).getAttribute("href")).toBe("/");
+  });
+});
+
+describe("Gallery page", () => {
+  const link = {
+    id: "g1",
+    caption: "Launch day",
+    date: "2026-12-01",
+    createdAt: new Date(0),
+    source: "link",
+    videoUrl: "https://youtu.be/dQw4w9WgXcQ",
+    thumbnailUrl: null,
+  };
+
+  it("lists the first page of items under one h1", async () => {
+    listGalleryPage.mockResolvedValue({ items: [link], hasMore: false });
+    render(await GalleryPage());
+
+    expect(listGalleryPage).toHaveBeenCalledWith(0);
+    expect(screen.getAllByRole("heading", { level: 1 }).map((h) => h.textContent)).toEqual([
+      "Gallery",
+    ]);
+    expect(screen.getByRole("button", { name: "Launch day" })).toBeTruthy();
+  });
+
+  it("says so when there is nothing", async () => {
+    listGalleryPage.mockResolvedValue({ items: [], hasMore: false });
+    render(await GalleryPage());
+
+    expect(screen.getByText("Nothing in the gallery yet.")).toBeTruthy();
   });
 });

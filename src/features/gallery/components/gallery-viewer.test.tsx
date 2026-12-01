@@ -4,6 +4,11 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { galleryView } from "@tests/gallery-fixtures";
 import { GalleryViewer } from "./gallery-viewer";
 
+// A real iframe makes the DOM environment try to load it and log errors; video-embed.test.tsx covers it.
+vi.mock("@/components/site/video-embed", () => ({
+  VideoEmbed: ({ src }: { src: string }) => <div data-embed-src={src} />,
+}));
+
 const items = [
   galleryView({ id: "a", alt: "Beach", caption: "Beach" }),
   galleryView({
@@ -127,7 +132,7 @@ describe("GalleryViewer", () => {
 
   it("embeds a linked video", () => {
     const { dialog } = open(2);
-    expect(dialog.querySelector("iframe")?.getAttribute("src")).toBe(
+    expect(dialog.querySelector("[data-embed-src]")?.getAttribute("data-embed-src")).toBe(
       "https://player.vimeo.com/video/1",
     );
   });
