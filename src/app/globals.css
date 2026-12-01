@@ -136,6 +136,153 @@
   }
 }
 
+/* The footer mascot stays at the left, fires Purple along the footer, then naps. */
+.footer-mascot {
+  container-type: inline-size;
+}
+.footer-mascot
+  :where(.mascot-body, .mascot-bubble, .mascot-z, .mascot-blue, .mascot-red, .mascot-purple) {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+.footer-mascot [data-mode="idle"] .mascot-body,
+.footer-mascot [data-mode="nap"] .mascot-body {
+  animation: mascot-breathe 3s ease-in-out infinite;
+}
+.footer-mascot [data-mode="awake"] .mascot-body {
+  animation: mascot-hop 0.5s ease-out;
+}
+.footer-mascot .mascot-bubble {
+  transform-origin: 100% 0;
+  animation: mascot-bubble 3s ease-in-out infinite;
+}
+.footer-mascot .mascot-z {
+  animation: mascot-snore 3.6s ease-in-out infinite both;
+}
+.footer-mascot .mascot-z:nth-child(2) {
+  animation-delay: 0.6s;
+}
+.footer-mascot .mascot-z:nth-child(3) {
+  animation-delay: 1.2s;
+}
+/* These three last as long as the charge phase. */
+.footer-mascot .mascot-blue {
+  animation: mascot-blue 1.8s ease-in both;
+}
+.footer-mascot .mascot-red {
+  animation: mascot-red 1.8s ease-in both;
+}
+.footer-mascot .mascot-purple {
+  transform-origin: 50% 50%;
+  animation: mascot-merge 1.8s ease-out both;
+}
+/* Starts at the raised fingers; 100cqw - 100% ends flush with the far side without scrolling the page. */
+.purple-orb {
+  position: absolute;
+  top: 1.25rem;
+  left: 0;
+  width: 3.5rem;
+  height: 3.5rem;
+  border-radius: 9999px;
+  background: radial-gradient(circle, #fff 8%, #d8b4fe 26%, #9333ea 52%, #3b0764 72%);
+  box-shadow: 0 0 1.25rem 0.4rem rgb(147 51 234 / 0.7);
+  pointer-events: none;
+  animation: purple-flight linear both;
+}
+@keyframes purple-flight {
+  0% {
+    transform: translateX(3.4rem) scale(0.5);
+  }
+  20% {
+    opacity: 1;
+    transform: translateX(4.5rem) scale(1.1);
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(calc(100cqw - 100%)) scale(1);
+  }
+}
+@keyframes mascot-blue {
+  0% {
+    opacity: 0;
+    transform: translateY(-26px);
+  }
+  25% {
+    opacity: 1;
+    transform: translateY(-22px);
+  }
+  70% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes mascot-red {
+  0% {
+    opacity: 0;
+    transform: translateY(26px);
+  }
+  25% {
+    opacity: 1;
+    transform: translateY(22px);
+  }
+  70% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes mascot-merge {
+  0%,
+  60% {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@keyframes mascot-breathe {
+  50% {
+    transform: scale(1.01, 1.035);
+  }
+}
+@keyframes mascot-bubble {
+  50% {
+    transform: scale(1.6);
+  }
+}
+@keyframes mascot-snore {
+  0%,
+  100% {
+    opacity: 0;
+    transform: translate(-3px, 4px);
+  }
+  50% {
+    opacity: 1;
+  }
+}
+@keyframes mascot-hop {
+  40% {
+    transform: translateY(-10px);
+  }
+}
+/* Removed outright, not just shortened: the last frame of a "z" is invisible. */
+@media (prefers-reduced-motion: reduce) {
+  .footer-mascot *,
+  .footer-mascot [data-mode] * {
+    animation: none !important;
+  }
+}
+
 /* Levels step lightness toward the accent so they stay distinct in grayscale. */
 .contribution-cell {
   fill: var(--border);
