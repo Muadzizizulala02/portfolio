@@ -1,6 +1,7 @@
 export * from "./certificates";
 export * from "./enums";
 export * from "./experience";
+export * from "./gallery";
 export * from "./media";
 export * from "./posts";
 export * from "./profile";

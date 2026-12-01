@@ -36,6 +36,13 @@
       "when": 1796035934263,
       "tag": "0004_certificate_logo",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796118947135,
+      "tag": "0005_gallery_items",
+      "breakpoints": true
     }
   ]
 }
