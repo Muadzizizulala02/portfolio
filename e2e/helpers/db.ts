@@ -33,3 +33,15 @@ export async function clearReactionsForSeedPost(): Promise<void> {
 export async function deletePostsByTitle(title: string): Promise<void> {
   await withE2eDb((client) => client.query("DELETE FROM posts WHERE title = $1", [title]));
 }
+
+export async function deleteGalleryItemsByCaption(caption: string): Promise<void> {
+  await withE2eDb((client) =>
+    client.query("DELETE FROM gallery_items WHERE caption = $1", [caption]),
+  );
+}
+
+export async function deleteGalleryItemsByVideoUrl(videoUrl: string): Promise<void> {
+  await withE2eDb((client) =>
+    client.query("DELETE FROM gallery_items WHERE video_url = $1", [videoUrl]),
+  );
+}

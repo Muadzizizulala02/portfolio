@@ -44,6 +44,14 @@ _Avoid_: Job, position, work history entry
 One blog article the Owner has written.
 _Avoid_: Article, blog, entry
 
+**Gallery**:
+The Owner's public collection of photos and videos.
+_Avoid_: Media (any uploaded file), album, feed
+
+**Gallery Item**:
+One photo or video in the Gallery, either uploaded or linked.
+_Avoid_: Media, post, asset
+
 ### Engagement
 
 **Reaction**:

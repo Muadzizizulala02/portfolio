@@ -23,7 +23,8 @@ Content changes go live without a rebuild.
 - **About**: bio, current focus, Skills grouped by Skill Category, résumé download.
 - **Projects**: list of published Projects, plus a detail page per Project. Detail pages show repo stats when a GitHub repo is set.
 - **Blog**: list of published Posts, plus a detail page per Post with Reactions.
-- Not in v1: Photos page, Heroes list, soft-skills block, external publication links, comments, contact form, analytics, view counts.
+- Not in v1: Heroes list, soft-skills block, external publication links, comments, contact form, analytics, view counts.
+- **Gallery**: added later, see [the Gallery design](2026-12-01-gallery-design.md).
 - Light/dark toggle that defaults to the Visitor's system setting. Dark is designed first.
 - Sitemap, RSS feed for Posts, and generated social preview images for Posts and Projects.
 

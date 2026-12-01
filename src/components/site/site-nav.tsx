@@ -19,13 +19,13 @@ export function SiteNav() {
 
   return (
     <nav aria-label="Main">
-      <ul className="flex items-center gap-1 sm:gap-2">
+      <ul className="flex items-center sm:gap-2">
         {NAV_ITEMS.map(({ href, label }) => (
           <li key={href}>
             <Link
               href={href}
               aria-current={isCurrent(pathname, href) ? "page" : undefined}
-              className="rounded-md px-2 py-1.5 text-[0.9375rem] text-muted transition-colors hover:text-fg aria-[current=page]:text-fg aria-[current=page]:underline aria-[current=page]:decoration-accent aria-[current=page]:decoration-2 aria-[current=page]:underline-offset-[6px]"
+              className="rounded-md px-1.5 py-1.5 text-sm text-muted sm:px-2 sm:text-[0.9375rem] transition-colors hover:text-fg aria-[current=page]:text-fg aria-[current=page]:underline aria-[current=page]:decoration-accent aria-[current=page]:decoration-2 aria-[current=page]:underline-offset-[6px]"
             >
               {label}
             </Link>

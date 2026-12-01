@@ -6,7 +6,7 @@ import { ThemeToggle } from "./theme-toggle";
 export function SiteHeader({ ownerName }: { ownerName: string }) {
   return (
     <header className="border-b">
-      <Container className="flex h-16 items-center justify-between gap-4">
+      <Container className="flex min-h-16 flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2">
         <Link
           href="/"
           className="font-display rounded-md text-lg font-bold tracking-tight transition-colors hover:text-accent"

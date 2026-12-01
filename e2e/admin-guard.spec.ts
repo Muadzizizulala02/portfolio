@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { signInWith } from "./helpers/cookies";
 import { ownerSessionCookie, strangerSessionCookie } from "./helpers/owner-session";
 
-const PROTECTED_PATHS = ["/admin/posts", "/admin/projects"];
+const PROTECTED_PATHS = ["/admin/posts", "/admin/projects", "/admin/gallery"];
 
 for (const path of PROTECTED_PATHS) {
   test(`${path} redirects to sign-in without a session`, async ({ page }) => {
