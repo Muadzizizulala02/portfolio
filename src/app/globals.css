@@ -294,4 +294,43 @@
       --r: var(--r3);
     }
   }
+
+  @media (min-width: 1024px) {
+    .masonry > ul {
+      --n: 4;
+      height: var(--h4);
+    }
+
+    .masonry > ul > li {
+      --c: var(--c4);
+      --a: var(--a4);
+      --r: var(--r4);
+    }
+  }
+
+  @media (min-width: 1280px) {
+    .masonry > ul {
+      --n: 5;
+      height: var(--h5);
+    }
+
+    .masonry > ul > li {
+      --c: var(--c5);
+      --a: var(--a5);
+      --r: var(--r5);
+    }
+  }
+
+  @media (min-width: 1536px) {
+    .masonry > ul {
+      --n: 6;
+      height: var(--h6);
+    }
+
+    .masonry > ul > li {
+      --c: var(--c6);
+      --a: var(--a6);
+      --r: var(--r6);
+    }
+  }
 }

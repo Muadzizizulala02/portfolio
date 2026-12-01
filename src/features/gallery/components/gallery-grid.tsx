@@ -4,8 +4,10 @@ import type { GalleryView } from "../view";
 import { GalleryThumbnail } from "./gallery-thumbnail";
 
 // Must match the column counts in globals.css.
-const NARROW = 2;
-const WIDE = 3;
+export const COLUMN_COUNTS = [2, 3, 4, 5, 6] as const;
+
+const TILE_SIZES =
+  "(min-width: 1536px) 17vw, (min-width: 1280px) 20vw, (min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw";
 
 type Variables = CSSProperties & Record<`--${string}`, string | number>;
 
@@ -14,6 +16,28 @@ function listHeight(columns: readonly MasonryColumn[]): string {
     ({ height, count }) => `calc(${height} * var(--col) + ${Math.max(count - 1, 0)} * var(--gap))`,
   );
   return `max(${heights.join(", ")})`;
+}
+
+// One layout per column count; the stylesheet picks the one that fits the screen.
+function layoutAll(aspects: readonly number[]) {
+  const layouts = COLUMN_COUNTS.map((count) => ({ count, ...layoutMasonry(aspects, count) }));
+  const listStyle: Variables = Object.fromEntries(
+    layouts.map(({ count, columns }) => [`--h${count}`, listHeight(columns)]),
+  );
+
+  function itemStyle(index: number): Variables {
+    const positions = layouts.flatMap(({ count, slots }) => {
+      const { column, above, row } = slots[index]!;
+      return [
+        [`--c${count}`, column],
+        [`--a${count}`, above],
+        [`--r${count}`, row],
+      ];
+    });
+    return { "--aspect": aspects[index]!, ...Object.fromEntries(positions) };
+  }
+
+  return { listStyle, itemStyle };
 }
 
 function PlayIcon() {
@@ -34,27 +58,7 @@ type GalleryGridProps = {
 };
 
 export function GalleryGrid({ items, onSelect }: GalleryGridProps) {
-  const aspects = items.map((item) => item.aspect);
-  const narrow = layoutMasonry(aspects, NARROW);
-  const wide = layoutMasonry(aspects, WIDE);
-  const listStyle: Variables = {
-    "--h2": listHeight(narrow.columns),
-    "--h3": listHeight(wide.columns),
-  };
-
-  function itemStyle(index: number): Variables {
-    const two = narrow.slots[index]!;
-    const three = wide.slots[index]!;
-    return {
-      "--aspect": aspects[index]!,
-      "--c2": two.column,
-      "--a2": two.above,
-      "--r2": two.row,
-      "--c3": three.column,
-      "--a3": three.above,
-      "--r3": three.row,
-    };
-  }
+  const { listStyle, itemStyle } = layoutAll(items.map((item) => item.aspect));
 
   return (
     <div className="masonry">
@@ -70,7 +74,7 @@ export function GalleryGrid({ items, onSelect }: GalleryGridProps) {
               <GalleryThumbnail
                 image={item.thumbnail}
                 alt={item.alt}
-                sizes="(min-width: 640px) 33vw, 50vw"
+                sizes={TILE_SIZES}
                 className="size-full"
               />
               {item.content.type === "photo" ? null : <PlayIcon />}

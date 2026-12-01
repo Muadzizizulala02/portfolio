@@ -1,4 +1,6 @@
 // @vitest-environment happy-dom
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { galleryView } from "@tests/gallery-fixtures";
@@ -45,7 +47,47 @@ describe("GalleryGrid", () => {
     expect(container.querySelector("video, iframe")).toBeNull();
   });
 
-  it("positions each item for both column counts", () => {
+  it("positions each item for every column count", () => {
+    const { container } = render(<GalleryGrid items={items} onSelect={vi.fn()} />);
+
+    const third = container.querySelectorAll("li")[2]!;
+    const value = (name: string) => third.style.getPropertyValue(name);
+    expect([value("--c3"), value("--c6"), value("--a6"), value("--r6")]).toEqual([
+      "2",
+      "2",
+      "0",
+      "0",
+    ]);
+    const list = container.querySelector("ul")!;
+    for (const count of [4, 5, 6]) {
+      expect(list.style.getPropertyValue(`--h${count}`)).toContain("max(");
+    }
+  });
+
+  it("matches the stylesheet", () => {
+    const css = readFileSync(join(process.cwd(), "src/app/globals.css"), "utf8");
+
+    for (const count of [3, 4, 5, 6]) {
+      expect(css).toContain(`--n: ${count};`);
+      expect(css).toContain(`var(--h${count})`);
+      expect(css).toContain(`var(--c${count})`);
+    }
+  });
+
+  it("asks for images no wider than a tile", () => {
+    render(
+      <GalleryGrid
+        items={[galleryView({ thumbnail: { src: "a.webp", srcSet: "a.webp 320w" } })]}
+        onSelect={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByRole("img").getAttribute("sizes")).toBe(
+      "(min-width: 1536px) 17vw, (min-width: 1280px) 20vw, (min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw",
+    );
+  });
+
+  it("positions each item for two and three columns", () => {
     const { container } = render(<GalleryGrid items={items} onSelect={vi.fn()} />);
 
     const third = container.querySelectorAll("li")[2]!;
