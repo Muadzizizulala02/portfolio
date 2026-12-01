@@ -25,6 +25,7 @@ describe("AdminNav", () => {
       ["Experience", "/admin/experience"],
       ["Projects", "/admin/projects"],
       ["Certificates", "/admin/certificates"],
+      ["Gallery", "/admin/gallery"],
       ["Posts", "/admin/posts"],
     ]);
     expect(screen.getByRole("button", { name: "Sign out" })).toBeTruthy();

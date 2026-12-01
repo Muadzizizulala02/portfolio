@@ -9,6 +9,7 @@ const SECTIONS = [
   { href: "/admin/experience", label: "Experience" },
   { href: "/admin/projects", label: "Projects" },
   { href: "/admin/certificates", label: "Certificates" },
+  { href: "/admin/gallery", label: "Gallery" },
   { href: "/admin/posts", label: "Posts" },
 ] as const;
 
