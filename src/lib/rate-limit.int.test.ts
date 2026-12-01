@@ -83,7 +83,8 @@ describe("hitRateLimit", () => {
       await hitTimes("b", 1);
 
       vi.setSystemTime(new Date("2026-01-01T00:02:30.000Z"));
-      await hitRateLimit("a", 30, WINDOW_SECONDS);
+      // The random global sweep would also remove b's stale row.
+      await hitRateLimit("a", 30, WINDOW_SECONDS, { shouldSweep: () => false });
 
       expect(await db.select().from(rateLimits).where(eq(rateLimits.key, "a"))).toHaveLength(1);
       expect(await db.select().from(rateLimits).where(eq(rateLimits.key, "b"))).toHaveLength(1);
