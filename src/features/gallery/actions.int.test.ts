@@ -4,7 +4,14 @@ import { withTestDb } from "@tests/test-db";
 import { galleryItems, media } from "@/db/schema";
 import { getStorage } from "@/lib/storage";
 import type { MemoryStorage } from "@/lib/storage/memory";
-import { addGalleryLink, addGalleryUpload, editGalleryItem, removeGalleryItem } from "./actions";
+import {
+  addGalleryLink,
+  addGalleryUpload,
+  editGalleryItem,
+  moveGalleryItems,
+  removeGalleryItem,
+} from "./actions";
+import { createAlbum } from "./album-repository";
 import { listGalleryItems } from "./repository";
 
 const requireOwner = vi.hoisted(() => vi.fn());
@@ -58,7 +65,10 @@ describe("gallery actions", () => {
   it.each([
     ["addGalleryUpload", () => addGalleryUpload({ mediaId: MISSING })],
     ["addGalleryLink", () => addGalleryLink({ url: LINK })],
-    ["editGalleryItem", () => editGalleryItem({ id: MISSING, caption: "", date: "2026-01-01" })],
+    [
+      "editGalleryItem",
+      () => editGalleryItem({ id: MISSING, caption: "", date: "2026-01-01", albumId: null }),
+    ],
     ["removeGalleryItem", () => removeGalleryItem(MISSING)],
   ])("%s requires the Owner", async (_name, call) => {
     requireOwner.mockRejectedValue(new Error("NEXT_REDIRECT"));
@@ -156,7 +166,9 @@ describe("gallery actions", () => {
       withTestDb(async () => {
         const { id } = dataOf<{ id: string }>(await addGalleryLink({ url: LINK }));
 
-        dataOf(await editGalleryItem({ id, caption: "Renamed", date: "2025-01-02" }));
+        dataOf(
+          await editGalleryItem({ id, caption: "Renamed", date: "2025-01-02", albumId: null }),
+        );
 
         expect(await listGalleryItems()).toMatchObject([
           { caption: "Renamed", date: "2025-01-02" },
@@ -165,7 +177,7 @@ describe("gallery actions", () => {
 
     it("reports a missing item and invalid input", () =>
       withTestDb(async () => {
-        const input = { id: MISSING, caption: "", date: "2026-01-01" };
+        const input = { id: MISSING, caption: "", date: "2026-01-01", albumId: null };
         expect(await editGalleryItem(input)).toMatchObject({
           success: false,
           error: "Gallery Item not found",
@@ -220,5 +232,87 @@ describe("gallery actions", () => {
         });
         expect((await removeGalleryItem("nope")).success).toBe(false);
       }));
+  });
+
+  describe("albums", () => {
+    const GONE = "That album no longer exists. Choose another.";
+    const edit = { caption: "", date: "2026-01-01" };
+    const addedLink = async (albumId?: string) =>
+      dataOf<{ id: string }>(await addGalleryLink({ url: LINK, albumId })).id;
+    const albumsOfItems = async () => (await listGalleryItems()).map((item) => item.albumId);
+
+    it("stores the chosen album on uploads and links", () =>
+      withTestDb(async (db) => {
+        const album = await createAlbum("Japan");
+        const photo = await insertMedia(db);
+
+        dataOf(await addGalleryUpload({ mediaId: photo.id, albumId: album.id }));
+        await addedLink(album.id);
+
+        expect(await albumsOfItems()).toEqual([album.id, album.id]);
+      }));
+
+    it("treats an empty choice as no album", () =>
+      withTestDb(async () => {
+        await addedLink("");
+        expect(await albumsOfItems()).toEqual([null]);
+      }));
+
+    it("refuses an album that no longer exists, writing nothing", () =>
+      withTestDb(async (db) => {
+        const photo = await insertMedia(db);
+        const id = await addedLink();
+        findLinkThumbnail.mockClear();
+        const gone = { success: false, error: GONE };
+
+        const upload = await addGalleryUpload({ mediaId: photo.id, albumId: MISSING });
+        const link = await addGalleryLink({ url: LINK, albumId: MISSING });
+        const edited = await editGalleryItem({ ...edit, id, albumId: MISSING });
+        const moved = await moveGalleryItems({ ids: [id], albumId: MISSING });
+
+        for (const result of [upload, link, edited, moved]) expect(result).toMatchObject(gone);
+        expect(findLinkThumbnail).not.toHaveBeenCalled();
+        expect(await listGalleryItems()).toMatchObject([{ albumId: null, caption: "" }]);
+      }));
+
+    it("moves an item between albums when edited", () =>
+      withTestDb(async () => {
+        const first = await createAlbum("Japan");
+        const second = await createAlbum("Alps");
+        const id = await addedLink(first.id);
+
+        dataOf(await editGalleryItem({ ...edit, id, albumId: second.id }));
+        expect(await albumsOfItems()).toEqual([second.id]);
+        dataOf(await editGalleryItem({ ...edit, id, albumId: "" }));
+        expect(await albumsOfItems()).toEqual([null]);
+      }));
+
+    it("moves several items at once", () =>
+      withTestDb(async () => {
+        const album = await createAlbum("Japan");
+        const ids = [await addedLink(), await addedLink()];
+        revalidatePath.mockClear();
+
+        const result = await moveGalleryItems({ ids, albumId: album.id });
+
+        expect(dataOf(result)).toEqual({ moved: 2 });
+        expect(await albumsOfItems()).toEqual([album.id, album.id]);
+        expect(revalidatePath).toHaveBeenCalledWith("/", "layout");
+      }));
+
+    it("refuses an empty selection and reports unknown items", () =>
+      withTestDb(async () => {
+        const empty = await moveGalleryItems({ ids: [], albumId: null });
+        expect(fieldErrorsOf(empty).ids).toEqual(["Select at least one item"]);
+        expect(await moveGalleryItems({ ids: [MISSING], albumId: null })).toMatchObject({
+          success: false,
+          error: "Gallery Item not found",
+        });
+      }));
+
+    it("requires the Owner to move items", async () => {
+      requireOwner.mockRejectedValue(new Error("NEXT_REDIRECT"));
+      await expect(moveGalleryItems({ ids: [MISSING], albumId: null })).rejects.toThrow();
+    });
   });
 });

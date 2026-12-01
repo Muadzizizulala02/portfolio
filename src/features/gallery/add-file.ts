@@ -13,13 +13,14 @@ async function uploadPoster(video: File): Promise<string | null> {
   }
 }
 
-export async function addFileToGallery(file: File): Promise<void> {
+export async function addFileToGallery(file: File, albumId: string | null): Promise<void> {
   const kind = file.type.startsWith("video/") ? "video" : "image";
   const media = await uploadFile(kind, file);
   const thumbnailMediaId = kind === "video" ? await uploadPoster(file) : null;
   const added = await addGalleryUpload({
     mediaId: media.id,
     thumbnailMediaId,
+    albumId,
     date: toLocalDateValue(new Date()),
   });
   if (!added.success) throw new Error(added.error);

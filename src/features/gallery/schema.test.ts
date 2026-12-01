@@ -20,7 +20,7 @@ describe("galleryLinkSchema", () => {
 });
 
 describe("galleryUpdateSchema", () => {
-  const input = { id: ID, caption: "", date: "2026-02-28" };
+  const input = { id: ID, caption: "", date: "2026-02-28", albumId: null };
 
   it("rejects a date that does not exist", () => {
     const result = galleryUpdateSchema.safeParse({ ...input, date: "2026-02-30" });

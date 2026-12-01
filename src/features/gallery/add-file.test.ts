@@ -24,11 +24,12 @@ describe("addFileToGallery", () => {
   const added = (mediaId: string, thumbnailMediaId: string | null) => ({
     mediaId,
     thumbnailMediaId,
+    albumId: null as string | null,
     date: toLocalDateValue(new Date()),
   });
 
   it("uploads a photo once and adds it dated today", async () => {
-    await addFileToGallery(photo);
+    await addFileToGallery(photo, null);
 
     expect(uploadFile.mock.calls).toEqual([["image", photo]]);
     expect(captureVideoPoster).not.toHaveBeenCalled();
@@ -36,7 +37,7 @@ describe("addFileToGallery", () => {
   });
 
   it("uploads a video, then its poster, and adds both", async () => {
-    await addFileToGallery(clip);
+    await addFileToGallery(clip, null);
 
     expect(uploadFile.mock.calls).toEqual([
       ["video", clip],
@@ -48,7 +49,7 @@ describe("addFileToGallery", () => {
   it("adds the video without a thumbnail when no frame is captured", async () => {
     captureVideoPoster.mockResolvedValue(null);
 
-    await addFileToGallery(clip);
+    await addFileToGallery(clip, null);
 
     expect(addGalleryUpload).toHaveBeenCalledWith(added("video-id", null));
   });
@@ -56,7 +57,7 @@ describe("addFileToGallery", () => {
   it("adds the video without a thumbnail when the poster upload fails", async () => {
     uploadFile.mockResolvedValueOnce({ id: "video-id" }).mockRejectedValueOnce(new Error("down"));
 
-    await addFileToGallery(clip);
+    await addFileToGallery(clip, null);
 
     expect(addGalleryUpload).toHaveBeenCalledWith(added("video-id", null));
   });
@@ -64,7 +65,7 @@ describe("addFileToGallery", () => {
   it("stops when the video upload fails", async () => {
     uploadFile.mockRejectedValue(new Error("The video is too large."));
 
-    await expect(addFileToGallery(clip)).rejects.toThrow("The video is too large.");
+    await expect(addFileToGallery(clip, null)).rejects.toThrow("The video is too large.");
     expect(captureVideoPoster).not.toHaveBeenCalled();
     expect(addGalleryUpload).not.toHaveBeenCalled();
   });
@@ -72,6 +73,15 @@ describe("addFileToGallery", () => {
   it("reports a failed save", async () => {
     addGalleryUpload.mockResolvedValue({ success: false, error: "Something went wrong." });
 
-    await expect(addFileToGallery(photo)).rejects.toThrow("Something went wrong.");
+    await expect(addFileToGallery(photo, null)).rejects.toThrow("Something went wrong.");
+  });
+
+  it("adds into the chosen album", async () => {
+    await addFileToGallery(photo, "album-1");
+
+    expect(addGalleryUpload).toHaveBeenCalledWith({
+      ...added("image-id", null),
+      albumId: "album-1",
+    });
   });
 });

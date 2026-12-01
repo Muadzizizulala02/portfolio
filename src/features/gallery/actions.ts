@@ -9,11 +9,13 @@ import { toDateInputValue } from "@/lib/date";
 import { GENERIC_ERROR } from "@/lib/messages";
 import { revalidateSite } from "@/lib/revalidate";
 import { getStorage } from "@/lib/storage";
+import { findAlbum } from "./album-repository";
 import { findLinkThumbnail } from "./link-thumbnail";
 import * as repo from "./repository";
 import {
   galleryIdSchema,
   galleryLinkSchema,
+  galleryMoveSchema,
   galleryUpdateSchema,
   galleryUploadSchema,
   type GalleryItem,
@@ -22,6 +24,7 @@ import {
 const UPLOAD_NOT_FOUND = "The selected upload was not found. Upload it again.";
 const ITEM_NOT_FOUND = "Gallery Item not found";
 const DELETE_FAILED = "Could not delete the files. Please try again.";
+const ALBUM_GONE = "That album no longer exists. Choose another.";
 
 type Saved = ActionResult<{ id: string }>;
 
@@ -30,6 +33,10 @@ async function save(write: () => Promise<{ id: string } | null>): Promise<Saved>
   if (!saved) return fail(ITEM_NOT_FOUND);
   revalidateSite();
   return ok({ id: saved.id });
+}
+
+async function isMissingAlbum(albumId: string | null): Promise<boolean> {
+  return albumId !== null && (await findAlbum(albumId)) === null;
 }
 
 async function findUploadError(
@@ -45,11 +52,12 @@ export async function addGalleryUpload(input: unknown): Promise<Saved> {
   await requireOwner();
   const parsed = galleryUploadSchema.safeParse(input);
   if (!parsed.success) return failFromZod(parsed.error);
-  const { mediaId, thumbnailMediaId, date = toDateInputValue(new Date()) } = parsed.data;
+  const { mediaId, thumbnailMediaId, albumId, date = toDateInputValue(new Date()) } = parsed.data;
   try {
+    if (await isMissingAlbum(albumId)) return fail(ALBUM_GONE);
     const error = await findUploadError(mediaId, thumbnailMediaId);
     if (error) return fail(error);
-    return await save(() => repo.insertGalleryItem({ mediaId, thumbnailMediaId, date }));
+    return await save(() => repo.insertGalleryItem({ mediaId, thumbnailMediaId, albumId, date }));
   } catch {
     return fail(GENERIC_ERROR);
   }
@@ -59,10 +67,13 @@ export async function addGalleryLink(input: unknown): Promise<Saved> {
   await requireOwner();
   const parsed = galleryLinkSchema.safeParse(input);
   if (!parsed.success) return failFromZod(parsed.error);
-  const { url: videoUrl, caption, date = toDateInputValue(new Date()) } = parsed.data;
+  const { url: videoUrl, caption, albumId, date = toDateInputValue(new Date()) } = parsed.data;
   try {
+    if (await isMissingAlbum(albumId)) return fail(ALBUM_GONE);
     const thumbnailUrl = await findLinkThumbnail(videoUrl);
-    return await save(() => repo.insertGalleryItem({ videoUrl, thumbnailUrl, caption, date }));
+    return await save(() =>
+      repo.insertGalleryItem({ videoUrl, thumbnailUrl, caption, albumId, date }),
+    );
   } catch {
     return fail(GENERIC_ERROR);
   }
@@ -74,6 +85,7 @@ export async function editGalleryItem(input: unknown): Promise<Saved> {
   if (!parsed.success) return failFromZod(parsed.error);
   const { id, ...values } = parsed.data;
   try {
+    if (await isMissingAlbum(values.albumId)) return fail(ALBUM_GONE);
     return await save(() => repo.updateGalleryItem(id, values));
   } catch {
     return fail(GENERIC_ERROR);
@@ -107,6 +119,22 @@ export async function removeGalleryItem(id: unknown): Promise<ActionResult<void>
     await repo.deleteGalleryItem(item.id, mediaIds);
     revalidateSite();
     return ok(undefined);
+  } catch {
+    return fail(GENERIC_ERROR);
+  }
+}
+
+export async function moveGalleryItems(input: unknown): Promise<ActionResult<{ moved: number }>> {
+  await requireOwner();
+  const parsed = galleryMoveSchema.safeParse(input);
+  if (!parsed.success) return failFromZod(parsed.error);
+  const { ids, albumId } = parsed.data;
+  try {
+    if (await isMissingAlbum(albumId)) return fail(ALBUM_GONE);
+    const moved = await repo.moveGalleryItemsToAlbum(ids, albumId);
+    if (moved === 0) return fail(ITEM_NOT_FOUND);
+    revalidateSite();
+    return ok({ moved });
   } catch {
     return fail(GENERIC_ERROR);
   }

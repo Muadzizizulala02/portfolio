@@ -25,6 +25,14 @@ const caption = z
   .max(MAX_CAPTION_LENGTH, `Caption is limited to ${MAX_CAPTION_LENGTH} characters`);
 const date = z.iso.date("Enter a valid date");
 
+// A dropdown sends "" for "No album".
+const albumChoice = z.union([z.uuid("Invalid album id"), z.literal("")]).nullable();
+const toAlbumId = (value: string | null | undefined) => value || null;
+const optionalAlbum = albumChoice.optional().transform(toAlbumId);
+const chosenAlbum = albumChoice.transform(toAlbumId);
+
+const MAX_MOVED_ITEMS = 1000;
+
 export const galleryUploadSchema = z.object({
   mediaId: z.uuid("Invalid media id"),
   thumbnailMediaId: z
@@ -32,6 +40,7 @@ export const galleryUploadSchema = z.object({
     .nullish()
     .transform((value) => value ?? null),
   date: date.optional(),
+  albumId: optionalAlbum,
 });
 
 export const galleryLinkSchema = z.object({
@@ -41,8 +50,19 @@ export const galleryLinkSchema = z.object({
     .refine((value) => toEmbedUrl(value) !== null, "Use a YouTube, Vimeo or Loom link"),
   caption: caption.default(""),
   date: date.optional(),
+  albumId: optionalAlbum,
 });
 
 export const galleryIdSchema = z.uuid("Invalid Gallery Item id");
 
-export const galleryUpdateSchema = z.object({ id: galleryIdSchema, caption, date });
+export const galleryUpdateSchema = z.object({
+  id: galleryIdSchema,
+  caption,
+  date,
+  albumId: chosenAlbum,
+});
+
+export const galleryMoveSchema = z.object({
+  ids: z.array(galleryIdSchema).min(1, "Select at least one item").max(MAX_MOVED_ITEMS),
+  albumId: chosenAlbum,
+});
