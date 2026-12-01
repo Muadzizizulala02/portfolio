@@ -3,7 +3,7 @@ import { EmptyState, PageHeader } from "@/components/site/section";
 import { env } from "@/env";
 import { listAlbumsWithItems } from "@/features/gallery/album-repository";
 import type { Album } from "@/features/gallery/album-schema";
-import { AlbumFilter } from "@/features/gallery/components/album-filter";
+import { AlbumSwitcher } from "@/features/gallery/components/album-switcher";
 import { GalleryBrowser } from "@/features/gallery/components/gallery-browser";
 import { listGalleryPage } from "@/features/gallery/repository";
 import { toGalleryView } from "@/features/gallery/view";
@@ -38,18 +38,19 @@ export default async function GalleryPage(props: Props) {
   return (
     <div className="flex flex-col gap-8">
       <PageHeader title="Gallery" intro={INTRO} />
-      <AlbumFilter albums={albums} selected={slug} />
-      {items.length > 0 ? (
-        <GalleryBrowser
-          // Remounted per filter so no tiles, offset or viewer carry over. Slugs are never empty.
-          key={slug ?? ""}
-          album={slug}
-          initialItems={items.map((item) => toGalleryView(item, env.PUBLIC_MEDIA_BASE_URL))}
-          initialHasMore={hasMore}
-        />
-      ) : (
-        <EmptyState>Nothing in the gallery yet.</EmptyState>
-      )}
+      <AlbumSwitcher albums={albums} selected={slug}>
+        {items.length > 0 ? (
+          <GalleryBrowser
+            // Remounted per filter so no tiles, offset or viewer carry over. Slugs are never empty.
+            key={slug ?? ""}
+            album={slug}
+            initialItems={items.map((item) => toGalleryView(item, env.PUBLIC_MEDIA_BASE_URL))}
+            initialHasMore={hasMore}
+          />
+        ) : (
+          <EmptyState>Nothing in the gallery yet.</EmptyState>
+        )}
+      </AlbumSwitcher>
     </div>
   );
 }

@@ -32,3 +32,14 @@ describe("tab loading skeletons", () => {
     },
   );
 });
+
+describe("Gallery skeleton", () => {
+  it("is shaped like the page: filters above tiles of differing heights", () => {
+    const { container } = render(<GalleryLoading />);
+
+    expect(container.querySelector("[data-skeleton-filters]")).toBeTruthy();
+    const shapes = [...container.querySelectorAll("[data-skeleton-tile] > div")];
+    expect(shapes).toHaveLength(12);
+    expect(new Set(shapes.map((shape) => shape.className)).size).toBeGreaterThan(1);
+  });
+});

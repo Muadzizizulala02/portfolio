@@ -126,4 +126,19 @@ describe("GalleryBrowser", () => {
     fireEvent.click(loadMore());
     await waitFor(() => expect(fetchMock).toHaveBeenCalledWith("/api/gallery?offset=2&album=alps"));
   });
+
+  it("shows skeleton tiles while the next batch loads", async () => {
+    let release: (value: unknown) => void = () => undefined;
+    fetchMock.mockReturnValue(new Promise((resolve) => (release = resolve)));
+    render(<GalleryBrowser album={null} initialItems={views(0, 24)} initialHasMore />);
+    const skeletons = () => document.querySelectorAll("[data-skeleton-tile]").length;
+    expect(skeletons()).toBe(0);
+
+    fireEvent.click(loadMore());
+
+    await waitFor(() => expect(skeletons()).toBe(6));
+    release(answer(views(24, 1), false));
+    await waitFor(() => expect(tiles()).toHaveLength(25));
+    expect(skeletons()).toBe(0);
+  });
 });

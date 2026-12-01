@@ -30,6 +30,13 @@ The public grid shows more columns on wider screens. It stays masonry with no cr
 - An address naming a missing or empty Album shows `All`.
 - An Album's page uses the Album name in its title.
 
+## Loading
+
+- Opening the Gallery shows a page skeleton: header, filters and a masonry of placeholder tiles.
+- Each photo tile pulses, in the shape of its photo, until the photo has downloaded.
+- "Load more" adds placeholder tiles under the grid while the next batch arrives.
+- Switching Albums moves the highlight at once, keeps the filters, and replaces the photos with placeholder tiles until the Album arrives.
+
 ## Admin (`/admin/gallery`)
 
 - Create, rename, reorder (up and down buttons, as for Skill Categories) and delete Albums.

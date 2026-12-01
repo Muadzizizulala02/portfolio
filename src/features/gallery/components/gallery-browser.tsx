@@ -4,9 +4,11 @@ import { useState } from "react";
 import type { ApiResponse } from "@/lib/api-response";
 import type { GalleryView } from "../view";
 import { GalleryGrid } from "./gallery-grid";
+import { GalleryTilesSkeleton } from "./gallery-skeleton";
 import { GalleryViewer } from "./gallery-viewer";
 
 const FAILED_MESSAGE = "Could not load more. Please try again.";
+const NEXT_BATCH_PLACEHOLDERS = 6;
 
 type Page = { items: GalleryView[]; hasMore: boolean };
 
@@ -64,6 +66,11 @@ export function GalleryBrowser(props: GalleryBrowserProps) {
       <div className="w-full">
         <GalleryGrid items={items} onSelect={setSelected} />
       </div>
+      {loading ? (
+        <div className="w-full">
+          <GalleryTilesSkeleton count={NEXT_BATCH_PLACEHOLDERS} />
+        </div>
+      ) : null}
       {failed ? (
         <p role="alert" className="text-danger">
           {FAILED_MESSAGE}

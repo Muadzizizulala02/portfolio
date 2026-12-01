@@ -15,6 +15,10 @@ vi.mock("@/features/projects/repository", () => ({ listPublishedProjects }));
 vi.mock("@/features/posts/repository", () => ({ listPublishedPosts }));
 vi.mock("@/features/gallery/repository", () => ({ listGalleryPage }));
 vi.mock("@/features/gallery/album-repository", () => ({ listAlbumsWithItems }));
+vi.mock("next/navigation", async (original) => ({
+  ...(await original<typeof import("next/navigation")>()),
+  useRouter: () => ({ push: vi.fn() }),
+}));
 
 import BlogPage, { generateMetadata as blogMetadata } from "./blog/(list)/page";
 import GalleryPage, { generateMetadata as galleryMetadata } from "./gallery/page";

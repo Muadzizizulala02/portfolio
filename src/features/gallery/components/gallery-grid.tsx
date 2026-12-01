@@ -76,6 +76,7 @@ export function GalleryGrid({ items, onSelect }: GalleryGridProps) {
                 alt={item.alt}
                 sizes={TILE_SIZES}
                 className="size-full"
+                placeholder
               />
               {item.content.type === "photo" ? null : <PlayIcon />}
             </button>
