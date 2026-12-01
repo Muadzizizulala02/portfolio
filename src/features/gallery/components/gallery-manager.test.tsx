@@ -16,6 +16,7 @@ vi.mock("../actions", () => ({ addGalleryLink, editGalleryItem, removeGalleryIte
 
 const item = (overrides: Partial<GalleryView> = {}): GalleryView => ({
   id: "g1",
+  albumId: null,
   caption: "Sunset",
   date: "2026-11-30",
   alt: "Sunset",

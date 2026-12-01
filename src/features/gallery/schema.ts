@@ -5,7 +5,13 @@ import { toEmbedUrl } from "@/features/projects/video-embed";
 export const MAX_CAPTION_LENGTH = 300;
 export const GALLERY_PAGE_SIZE = 24;
 
-type Common = { id: string; caption: string; date: string; createdAt: Date };
+type Common = {
+  id: string;
+  caption: string;
+  date: string;
+  createdAt: Date;
+  albumId: string | null;
+};
 
 export type GalleryItem = Common &
   (

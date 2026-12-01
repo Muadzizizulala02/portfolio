@@ -43,6 +43,13 @@
       "when": 1796118947135,
       "tag": "0005_gallery_items",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796121886259,
+      "tag": "0006_albums",
+      "breakpoints": true
     }
   ]
 }

@@ -12,6 +12,7 @@ export type GalleryView = {
   id: string;
   caption: string;
   date: string;
+  albumId: string | null;
   alt: string;
   aspect: number; // height divided by width
   thumbnail: GalleryImage | null;
@@ -63,12 +64,12 @@ function showLink(videoUrl: string, thumbnailUrl: string | null): Shown {
 }
 
 export function toGalleryView(item: GalleryItem, baseUrl: string): GalleryView {
-  const { id, caption, date } = item;
+  const { id, caption, date, albumId } = item;
   const shown =
     item.source === "link"
       ? showLink(item.videoUrl, item.thumbnailUrl)
       : showUpload(item.media, item.thumbnail, baseUrl);
   const noun = shown.content.type === "photo" ? "Photo" : "Video";
   const alt = caption || `${noun} from ${formatGalleryDate(date)}`;
-  return { id, caption, date, alt, ...shown };
+  return { id, caption, date, albumId, alt, ...shown };
 }

@@ -8,7 +8,9 @@ import {
   insertGalleryItem,
   listGalleryItems,
   listGalleryPage,
+  moveGalleryItemsToAlbum,
 } from "./repository";
+import { createAlbum } from "./album-repository";
 
 vi.mock("@/db/client", async () => (await import("@tests/test-db")).mockDbClient());
 
@@ -99,5 +101,36 @@ describe("gallery repository", () => {
 
       expect(await db.select().from(galleryItems)).toEqual([]);
       expect(await db.select().from(media)).toEqual([]);
+    }));
+
+  it("pages only one album", () =>
+    withTestDb(async () => {
+      const album = await createAlbum("Japan");
+      for (let index = 0; index < 25; index += 1) {
+        await insertGalleryItem(link({ albumId: album.id }));
+      }
+      for (let index = 0; index < 3; index += 1) await insertGalleryItem(link());
+
+      const first = await listGalleryPage(0, album.id);
+      const second = await listGalleryPage(24, album.id);
+
+      expect([first.items.length, second.items.length, second.hasMore]).toEqual([24, 1, false]);
+      const inAlbum = [...first.items, ...second.items].every((item) => item.albumId === album.id);
+      expect(inAlbum).toBe(true);
+      expect(await listGalleryItems()).toHaveLength(28);
+    }));
+
+  it("moves several items into and out of an album", () =>
+    withTestDb(async () => {
+      const album = await createAlbum("Japan");
+      const ids: string[] = [];
+      for (let index = 0; index < 3; index += 1) ids.push((await insertGalleryItem(link())).id);
+      const inAlbum = async () => (await listGalleryPage(0, album.id)).items.length;
+
+      expect(await moveGalleryItemsToAlbum(ids.slice(0, 2), album.id)).toBe(2);
+      expect(await inAlbum()).toBe(2);
+      expect(await moveGalleryItemsToAlbum(ids.slice(0, 2), null)).toBe(2);
+      expect(await inAlbum()).toBe(0);
+      expect(await moveGalleryItemsToAlbum(["6f1d2c1e-3b0a-4f43-9a52-0f5f7a6a9b11"], null)).toBe(0);
     }));
 });

@@ -4,7 +4,7 @@ import type { GalleryItem } from "./schema";
 import { toGalleryView } from "./view";
 
 const BASE = "https://cdn.example.com";
-const common = { id: "g1", caption: "", date: "2026-12-01", createdAt: new Date(0) };
+const common = { id: "g1", caption: "", date: "2026-12-01", createdAt: new Date(0), albumId: "a1" };
 const clip = imageMedia({
   id: "v1",
   kind: "video",
@@ -36,6 +36,7 @@ describe("toGalleryView", () => {
       id: "g1",
       caption: "",
       date: "2026-12-01",
+      albumId: "a1",
       alt: "Photo from 1 Dec 2026",
       aspect: 0.75,
       thumbnail: image,
