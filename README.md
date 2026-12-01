@@ -73,6 +73,7 @@ Only one host is live at a time. The move is a data copy plus env changes.
 2. **Configure.** `cp .env.example .env` and set the app variables, plus:
    - `SITE_DOMAIN`: the public hostname Caddy serves.
    - `SITE_URL`: `https://<SITE_DOMAIN>`.
+   - `AUTH_URL`: the same value as `SITE_URL`. Without it, sign-in ends at `https://0.0.0.0:3000/admin/sign-in?error=Configuration` and the app log shows `redirect_uri_mismatch`, because Auth.js builds its callback from the container's own address.
    - `POSTGRES_PASSWORD`: letters and digits only. Compose interpolates it into `DATABASE_URL` without URL-encoding, so symbols break the connection string. Compose builds `DATABASE_URL` for `app` and `migrate` from `POSTGRES_*`, so the `DATABASE_URL` in `.env` is ignored there.
    - `APP_IMAGE`: pin to a commit tag built by CI, for example `ghcr.io/<owner>/portfolio:<sha>` (the owner lowercased, the full 40-character commit sha). Avoid `:latest` so a rollback is one edit.
 3. **Copy the data.** Start only the database, then dump from Neon with a Postgres 17 client and restore into the compose `db`:
