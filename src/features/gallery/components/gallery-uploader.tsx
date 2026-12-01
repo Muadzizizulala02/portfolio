@@ -15,7 +15,8 @@ function useBatchUpload() {
   const inFlight = useRef(false);
 
   // One at a time, so a large selection does not flood storage and image processing.
-  async function upload(files: readonly File[]): Promise<void> {
+  // The album is passed in, so changing the dropdown mid-batch does not split the batch.
+  async function upload(files: readonly File[], albumId: string | null): Promise<void> {
     if (inFlight.current || files.length === 0) return;
     inFlight.current = true;
     setBusy(true);
@@ -24,7 +25,7 @@ function useBatchUpload() {
     for (const [index, file] of files.entries()) {
       setStatus(`Uploading ${index + 1} of ${files.length}…`);
       try {
-        await addFileToGallery(file);
+        await addFileToGallery(file, albumId);
         added += 1;
       } catch (caught) {
         const message = caught instanceof Error ? caught.message : GENERIC_ERROR;
@@ -39,13 +40,13 @@ function useBatchUpload() {
   return { status, errors, busy, upload };
 }
 
-export function GalleryUploader() {
+export function GalleryUploader({ albumId }: { albumId: string | null }) {
   const inputId = useId();
   const { status, errors, busy, upload } = useBatchUpload();
 
   function handleDrop(event: DragEvent): void {
     event.preventDefault();
-    void upload(Array.from(event.dataTransfer.files));
+    void upload(Array.from(event.dataTransfer.files), albumId);
   }
 
   return (
@@ -68,7 +69,7 @@ export function GalleryUploader() {
         disabled={busy}
         onChange={async (event) => {
           const input = event.currentTarget;
-          await upload(Array.from(input.files ?? []));
+          await upload(Array.from(input.files ?? []), albumId);
           input.value = "";
         }}
       />

@@ -9,7 +9,9 @@ import { useOnSaved } from "@/components/admin/use-on-saved";
 import { toLocalDateValue } from "@/lib/date";
 import { addGalleryLink } from "../actions";
 
-export function GalleryLinkForm({ onSaved }: { onSaved: () => void }) {
+type GalleryLinkFormProps = { albumId: string | null; onSaved: () => void };
+
+export function GalleryLinkForm({ albumId, onSaved }: GalleryLinkFormProps) {
   const { state, pending, submit, saved, markEdited } = useActionSubmit(addGalleryLink);
   const [url, setUrl] = useState("");
   useOnSaved(saved, () => {
@@ -21,7 +23,7 @@ export function GalleryLinkForm({ onSaved }: { onSaved: () => void }) {
 
   function handleSubmit(event: FormEvent): void {
     event.preventDefault();
-    submit({ url, date: toLocalDateValue(new Date()) });
+    submit({ url, albumId, date: toLocalDateValue(new Date()) });
   }
 
   return (

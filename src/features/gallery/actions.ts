@@ -35,6 +35,12 @@ async function save(write: () => Promise<{ id: string } | null>): Promise<Saved>
   return ok({ id: saved.id });
 }
 
+// Refreshes the page as well, so a dropdown still offering the album drops it.
+function albumGone(): ActionResult<never> {
+  revalidateSite();
+  return fail(ALBUM_GONE);
+}
+
 async function isMissingAlbum(albumId: string | null): Promise<boolean> {
   return albumId !== null && (await findAlbum(albumId)) === null;
 }
@@ -54,7 +60,7 @@ export async function addGalleryUpload(input: unknown): Promise<Saved> {
   if (!parsed.success) return failFromZod(parsed.error);
   const { mediaId, thumbnailMediaId, albumId, date = toDateInputValue(new Date()) } = parsed.data;
   try {
-    if (await isMissingAlbum(albumId)) return fail(ALBUM_GONE);
+    if (await isMissingAlbum(albumId)) return albumGone();
     const error = await findUploadError(mediaId, thumbnailMediaId);
     if (error) return fail(error);
     return await save(() => repo.insertGalleryItem({ mediaId, thumbnailMediaId, albumId, date }));
@@ -69,7 +75,7 @@ export async function addGalleryLink(input: unknown): Promise<Saved> {
   if (!parsed.success) return failFromZod(parsed.error);
   const { url: videoUrl, caption, albumId, date = toDateInputValue(new Date()) } = parsed.data;
   try {
-    if (await isMissingAlbum(albumId)) return fail(ALBUM_GONE);
+    if (await isMissingAlbum(albumId)) return albumGone();
     const thumbnailUrl = await findLinkThumbnail(videoUrl);
     return await save(() =>
       repo.insertGalleryItem({ videoUrl, thumbnailUrl, caption, albumId, date }),
@@ -85,7 +91,7 @@ export async function editGalleryItem(input: unknown): Promise<Saved> {
   if (!parsed.success) return failFromZod(parsed.error);
   const { id, ...values } = parsed.data;
   try {
-    if (await isMissingAlbum(values.albumId)) return fail(ALBUM_GONE);
+    if (await isMissingAlbum(values.albumId)) return albumGone();
     return await save(() => repo.updateGalleryItem(id, values));
   } catch {
     return fail(GENERIC_ERROR);
@@ -130,7 +136,7 @@ export async function moveGalleryItems(input: unknown): Promise<ActionResult<{ m
   if (!parsed.success) return failFromZod(parsed.error);
   const { ids, albumId } = parsed.data;
   try {
-    if (await isMissingAlbum(albumId)) return fail(ALBUM_GONE);
+    if (await isMissingAlbum(albumId)) return albumGone();
     const moved = await repo.moveGalleryItemsToAlbum(ids, albumId);
     if (moved === 0) return fail(ITEM_NOT_FOUND);
     revalidateSite();

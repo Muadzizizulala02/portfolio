@@ -263,6 +263,7 @@ describe("gallery actions", () => {
         const photo = await insertMedia(db);
         const id = await addedLink();
         findLinkThumbnail.mockClear();
+        revalidatePath.mockClear();
         const gone = { success: false, error: GONE };
 
         const upload = await addGalleryUpload({ mediaId: photo.id, albumId: MISSING });
@@ -271,6 +272,8 @@ describe("gallery actions", () => {
         const moved = await moveGalleryItems({ ids: [id], albumId: MISSING });
 
         for (const result of [upload, link, edited, moved]) expect(result).toMatchObject(gone);
+        // Refreshes the page, so a dropdown still offering the album drops it.
+        expect(revalidatePath).toHaveBeenCalledWith("/", "layout");
         expect(findLinkThumbnail).not.toHaveBeenCalled();
         expect(await listGalleryItems()).toMatchObject([{ albumId: null, caption: "" }]);
       }));
