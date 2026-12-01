@@ -6,6 +6,7 @@ import { postCard, projectCard } from "@tests/site-fixtures";
 const listPublishedProjects = vi.hoisted(() => vi.fn());
 const listPublishedPosts = vi.hoisted(() => vi.fn());
 const listGalleryPage = vi.hoisted(() => vi.fn());
+const listAlbumsWithItems = vi.hoisted(() => vi.fn());
 
 vi.mock("@/env", () => ({
   env: { PUBLIC_MEDIA_BASE_URL: "https://cdn.example.com", SITE_URL: "https://example.com" },
@@ -13,9 +14,10 @@ vi.mock("@/env", () => ({
 vi.mock("@/features/projects/repository", () => ({ listPublishedProjects }));
 vi.mock("@/features/posts/repository", () => ({ listPublishedPosts }));
 vi.mock("@/features/gallery/repository", () => ({ listGalleryPage }));
+vi.mock("@/features/gallery/album-repository", () => ({ listAlbumsWithItems }));
 
 import BlogPage, { generateMetadata as blogMetadata } from "./blog/(list)/page";
-import GalleryPage from "./gallery/page";
+import GalleryPage, { generateMetadata as galleryMetadata } from "./gallery/page";
 import NotFound from "./not-found";
 import ProjectsPage, { generateMetadata as projectsMetadata } from "./projects/(list)/page";
 
@@ -105,6 +107,10 @@ describe("Not found page", () => {
 });
 
 describe("Gallery page", () => {
+  const search = (album?: string | string[]) => ({ searchParams: Promise.resolve({ album }) });
+  const japan = { id: "al1", name: "Japan 2026", slug: "japan-2026" };
+  const currentFilter = () => screen.getByRole("link", { current: "page" }).textContent;
+
   const link = {
     id: "g1",
     caption: "Launch day",
@@ -117,9 +123,10 @@ describe("Gallery page", () => {
 
   it("lists the first page of items under one h1", async () => {
     listGalleryPage.mockResolvedValue({ items: [link], hasMore: false });
-    render(await GalleryPage());
+    listAlbumsWithItems.mockResolvedValue([]);
+    render(await GalleryPage(search()));
 
-    expect(listGalleryPage).toHaveBeenCalledWith(0);
+    expect(listGalleryPage).toHaveBeenCalledWith(0, undefined);
     expect(screen.getAllByRole("heading", { level: 1 }).map((h) => h.textContent)).toEqual([
       "Gallery",
     ]);
@@ -128,8 +135,39 @@ describe("Gallery page", () => {
 
   it("says so when there is nothing", async () => {
     listGalleryPage.mockResolvedValue({ items: [], hasMore: false });
-    render(await GalleryPage());
+    listAlbumsWithItems.mockResolvedValue([]);
+    render(await GalleryPage(search()));
 
     expect(screen.getByText("Nothing in the gallery yet.")).toBeTruthy();
+  });
+
+  it("shows the album named in the address and marks its filter", async () => {
+    listAlbumsWithItems.mockResolvedValue([japan]);
+    listGalleryPage.mockResolvedValue({ items: [link], hasMore: false });
+
+    render(await GalleryPage(search("japan-2026")));
+
+    expect(listGalleryPage).toHaveBeenLastCalledWith(0, "al1");
+    expect(currentFilter()).toBe("Japan 2026");
+  });
+
+  it.each([["nope"], [["japan-2026", "japan-2026"]]])("shows All for %j", async (album) => {
+    listAlbumsWithItems.mockResolvedValue([japan]);
+    listGalleryPage.mockResolvedValue({ items: [link], hasMore: false });
+
+    render(await GalleryPage(search(album)));
+
+    expect(listGalleryPage).toHaveBeenLastCalledWith(0, undefined);
+    expect(currentFilter()).toBe("All");
+  });
+
+  it("titles and addresses an album page after the album", async () => {
+    listAlbumsWithItems.mockResolvedValue([japan]);
+
+    const metadata = await galleryMetadata(search("japan-2026"));
+
+    expect(metadata.title).toBe("Japan 2026 · Gallery");
+    expect(metadata.alternates?.canonical).toBe("https://example.com/gallery?album=japan-2026");
+    expect((await galleryMetadata(search())).title).toBe("Gallery");
   });
 });

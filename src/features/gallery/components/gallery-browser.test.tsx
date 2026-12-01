@@ -30,13 +30,13 @@ describe("GalleryBrowser", () => {
   });
 
   it("offers no more when everything is shown", () => {
-    render(<GalleryBrowser initialItems={views(0, 2)} initialHasMore={false} />);
+    render(<GalleryBrowser album={null} initialItems={views(0, 2)} initialHasMore={false} />);
     expect(screen.queryByRole("button", { name: "Load more" })).toBeNull();
   });
 
   it("appends the next page and stops at the end", async () => {
     fetchMock.mockResolvedValue(answer(views(24, 2), false));
-    render(<GalleryBrowser initialItems={views(0, 24)} initialHasMore />);
+    render(<GalleryBrowser album={null} initialItems={views(0, 24)} initialHasMore />);
 
     fireEvent.click(loadMore());
 
@@ -47,7 +47,7 @@ describe("GalleryBrowser", () => {
 
   it("is disabled while loading", async () => {
     fetchMock.mockReturnValue(new Promise(() => undefined));
-    render(<GalleryBrowser initialItems={views(0, 24)} initialHasMore />);
+    render(<GalleryBrowser album={null} initialItems={views(0, 24)} initialHasMore />);
 
     fireEvent.click(loadMore());
 
@@ -58,7 +58,7 @@ describe("GalleryBrowser", () => {
   it("skips items already shown and still moves on", async () => {
     // Items added since the first page push shown ones into the next.
     fetchMock.mockResolvedValue(answer(views(23, 24), true));
-    render(<GalleryBrowser initialItems={views(0, 24)} initialHasMore />);
+    render(<GalleryBrowser album={null} initialItems={views(0, 24)} initialHasMore />);
 
     fireEvent.click(loadMore());
     await waitFor(() => expect(tiles()).toHaveLength(47));
@@ -73,7 +73,7 @@ describe("GalleryBrowser", () => {
     ["the server reports an error", async () => ({ json: async () => ({ success: false }) })],
   ])("lets the Visitor retry when %s", async (_name, respond) => {
     fetchMock.mockImplementationOnce(respond).mockResolvedValue(answer(views(24, 1), false));
-    render(<GalleryBrowser initialItems={views(0, 24)} initialHasMore />);
+    render(<GalleryBrowser album={null} initialItems={views(0, 24)} initialHasMore />);
 
     fireEvent.click(loadMore());
     const alert = await screen.findByRole("alert");
@@ -85,7 +85,7 @@ describe("GalleryBrowser", () => {
   });
 
   it("opens the viewer on a tile and removes it on close", async () => {
-    render(<GalleryBrowser initialItems={views(0, 2)} initialHasMore={false} />);
+    render(<GalleryBrowser album={null} initialItems={views(0, 2)} initialHasMore={false} />);
 
     fireEvent.click(screen.getByRole("button", { name: "Item 1" }));
     const dialog = screen.getByRole("dialog", { name: "Gallery viewer" });
@@ -95,5 +95,35 @@ describe("GalleryBrowser", () => {
     fireEvent.click(screen.getByRole("button", { name: "Close" }));
 
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
+  it("asks for more of the same album", async () => {
+    fetchMock.mockResolvedValue(answer(views(24, 1), false));
+    render(<GalleryBrowser album="japan-2026" initialItems={views(0, 24)} initialHasMore />);
+
+    fireEvent.click(loadMore());
+
+    await waitFor(() => expect(tiles()).toHaveLength(25));
+    expect(fetchMock).toHaveBeenCalledWith("/api/gallery?offset=24&album=japan-2026");
+  });
+
+  it("starts fresh when the filter changes", async () => {
+    fetchMock.mockResolvedValue(answer([], false));
+    const view = render(
+      <GalleryBrowser key="all" album={null} initialItems={views(0, 24)} initialHasMore />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Item 1" }));
+
+    view.rerender(
+      <GalleryBrowser key="alps" album="alps" initialItems={views(100, 2)} initialHasMore />,
+    );
+
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(tiles().map((tile) => tile.getAttribute("aria-label"))).toEqual([
+      "Item 100",
+      "Item 101",
+    ]);
+    fireEvent.click(loadMore());
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledWith("/api/gallery?offset=2&album=alps"));
   });
 });

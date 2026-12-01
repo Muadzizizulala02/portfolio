@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { describe, expect, it, vi } from "vitest";
 import { withTestDb } from "@tests/test-db";
+import { createAlbum, deleteAlbum } from "@/features/gallery/album-repository";
 import * as repository from "@/features/gallery/repository";
 import { GET } from "./route";
 
@@ -62,4 +63,32 @@ describe("GET /api/gallery", () => {
     expect(response.status).toBe(500);
     expect(await response.json()).toEqual({ success: false, error: "Something went wrong" });
   });
+
+  it("returns only the items of an album", () =>
+    withTestDb(async () => {
+      const album = await createAlbum("Japan");
+      await seed(2);
+      await repository.insertGalleryItem({
+        videoUrl: "https://youtu.be/dQw4w9WgXcQ",
+        date: "2026-01-01",
+        albumId: album.id,
+      });
+
+      const body = await (await get("?offset=0&album=japan")).json();
+
+      expect(body.data.items).toMatchObject([{ albumId: album.id }]);
+    }));
+
+  it.each(["unknown", "emptied", "deleted"])("returns nothing for an %s album", (state) =>
+    withTestDb(async () => {
+      const album = await createAlbum("Japan");
+      await seed(2);
+      if (state === "deleted") await deleteAlbum(album.id);
+      const slug = state === "unknown" ? "nope" : album.slug;
+
+      const body = await (await get(`?offset=0&album=${slug}`)).json();
+
+      expect(body.data).toEqual({ items: [], hasMore: false });
+    }),
+  );
 });

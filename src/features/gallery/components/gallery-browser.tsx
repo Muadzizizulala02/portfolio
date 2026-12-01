@@ -10,8 +10,15 @@ const FAILED_MESSAGE = "Could not load more. Please try again.";
 
 type Page = { items: GalleryView[]; hasMore: boolean };
 
-async function fetchPage(offset: number): Promise<Page> {
-  const response = await fetch(`/api/gallery?offset=${offset}`);
+type GalleryBrowserProps = {
+  album: string | null; // slug of the filtered album
+  initialItems: GalleryView[];
+  initialHasMore: boolean;
+};
+
+async function fetchPage(offset: number, album: string | null): Promise<Page> {
+  const filter = album ? `&album=${encodeURIComponent(album)}` : "";
+  const response = await fetch(`/api/gallery?offset=${offset}${filter}`);
   const body = (await response.json()) as ApiResponse<Page>;
   if (!body.success || !body.data) throw new Error(body.error ?? FAILED_MESSAGE);
   return body.data;
@@ -22,7 +29,7 @@ function appendNew(shown: GalleryView[], received: GalleryView[]): GalleryView[]
   return [...shown, ...received.filter((item) => !ids.has(item.id))];
 }
 
-function usePages(initialItems: GalleryView[], initialHasMore: boolean) {
+function usePages({ album, initialItems, initialHasMore }: GalleryBrowserProps) {
   const [items, setItems] = useState(initialItems);
   // Counts what the server has sent, so a page of repeats still moves forward.
   const [offset, setOffset] = useState(initialItems.length);
@@ -34,7 +41,7 @@ function usePages(initialItems: GalleryView[], initialHasMore: boolean) {
     setLoading(true);
     setFailed(false);
     try {
-      const page = await fetchPage(offset);
+      const page = await fetchPage(offset, album);
       setItems((shown) => appendNew(shown, page.items));
       setOffset(offset + page.items.length);
       setHasMore(page.hasMore);
@@ -48,10 +55,8 @@ function usePages(initialItems: GalleryView[], initialHasMore: boolean) {
   return { items, hasMore, loading, failed, loadMore };
 }
 
-type GalleryBrowserProps = { initialItems: GalleryView[]; initialHasMore: boolean };
-
-export function GalleryBrowser({ initialItems, initialHasMore }: GalleryBrowserProps) {
-  const { items, hasMore, loading, failed, loadMore } = usePages(initialItems, initialHasMore);
+export function GalleryBrowser(props: GalleryBrowserProps) {
+  const { items, hasMore, loading, failed, loadMore } = usePages(props);
   const [selected, setSelected] = useState<number | null>(null);
 
   return (
