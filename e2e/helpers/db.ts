@@ -45,3 +45,7 @@ export async function deleteGalleryItemsByVideoUrl(videoUrl: string): Promise<vo
     client.query("DELETE FROM gallery_items WHERE video_url = $1", [videoUrl]),
   );
 }
+
+export async function deleteAlbumsByName(name: string): Promise<void> {
+  await withE2eDb((client) => client.query("DELETE FROM albums WHERE name = $1", [name]));
+}

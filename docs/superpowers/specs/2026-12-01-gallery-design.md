@@ -39,7 +39,9 @@ Items are public as soon as they are added. Photos are resized and their origina
 
 ## Not included
 
-Albums, tags, drafts, bulk edit or delete, Reactions, a download button, a home page preview, per-item pages or share links, `.heic` or `.mov` files, and reading photo metadata.
+Tags, drafts, bulk delete, bulk editing beyond moving items between Albums, Reactions, a download button, a home page preview, per-item pages or share links, `.heic` or `.mov` files, and reading photo metadata.
+
+Albums and a denser grid were added later: see [the Albums design](2026-12-01-gallery-albums-design.md).
 
 ## Known limitations
 

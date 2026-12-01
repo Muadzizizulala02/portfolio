@@ -46,11 +46,15 @@ _Avoid_: Article, blog, entry
 
 **Gallery**:
 The Owner's public collection of photos and videos.
-_Avoid_: Media (any uploaded file), album, feed
+_Avoid_: Media (any uploaded file), feed
 
 **Gallery Item**:
 One photo or video in the Gallery, either uploaded or linked.
 _Avoid_: Media, post, asset
+
+**Album**:
+An Owner-named group of Gallery Items. An item is in at most one.
+_Avoid_: Category, folder, tag, collection
 
 ### Engagement
 
