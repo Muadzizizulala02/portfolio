@@ -22,3 +22,10 @@ export function formatMonthYear(calendarDate: string): string {
 export function toDateInputValue(date: Date): string {
   return date.toISOString().slice(0, 10);
 }
+
+// The Owner's own calendar day: toDateInputValue would give yesterday east of UTC after midnight.
+export function toLocalDateValue(date: Date): string {
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${date.getFullYear()}-${month}-${day}`;
+}

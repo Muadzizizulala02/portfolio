@@ -1,9 +1,9 @@
 "use client";
 
 import { useId, useState, type ChangeEvent } from "react";
-import { finalizeUpload, requestUpload } from "../actions";
 import { publicMediaUrl } from "../public-url";
 import { UPLOAD_RULES, type Media, type MediaKind } from "../schema";
+import { uploadFile } from "../upload-file";
 import { MediaVideo } from "./media-video";
 
 type MediaUploadProps = {
@@ -25,39 +25,6 @@ const PHASE_TEXT: Record<Phase, string> = {
 };
 const PREVIEW_WIDTH = 320;
 const GENERIC_ERROR = "Upload failed. Please try again.";
-
-async function putToStorage(uploadUrl: string, file: File): Promise<void> {
-  const response = await fetch(uploadUrl, {
-    method: "PUT",
-    headers: { "Content-Type": file.type },
-    body: file,
-  });
-  if (!response.ok) throw new Error("Could not send the file to storage.");
-}
-
-async function uploadFile(
-  kind: MediaKind,
-  file: File,
-  alt: string | undefined,
-  setPhase: (phase: Phase) => void,
-): Promise<Media> {
-  const requested = await requestUpload({ kind, contentType: file.type, bytes: file.size });
-  if (!requested.success) throw new Error(requested.error);
-
-  const { mediaId, uploadUrl } = requested.data;
-  try {
-    await putToStorage(uploadUrl, file);
-  } catch (error) {
-    // Finalizing a missing original makes the server drop the pending row.
-    await finalizeUpload(mediaId).catch(() => undefined);
-    throw error;
-  }
-
-  setPhase("processing");
-  const finalized = await finalizeUpload(mediaId, alt);
-  if (!finalized.success) throw new Error(finalized.error);
-  return finalized.data;
-}
 
 function Preview({ media, baseUrl }: { media: Media; baseUrl: string }) {
   const url = publicMediaUrl(media, PREVIEW_WIDTH, baseUrl);

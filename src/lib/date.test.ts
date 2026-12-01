@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatDate, formatMonthYear, toDateInputValue } from "./date";
+import { formatDate, formatMonthYear, toDateInputValue, toLocalDateValue } from "./date";
 
 describe("date helpers", () => {
   const lateEvening = new Date("2024-03-09T23:30:00.000Z");
@@ -17,5 +17,9 @@ describe("date helpers", () => {
   it("produces the YYYY-MM-DD value a date input expects, in UTC", () => {
     expect(toDateInputValue(lateEvening)).toBe("2024-03-09");
     expect(toDateInputValue(new Date("2024-03-09T12:00:00.000Z"))).toBe("2024-03-09");
+  });
+
+  it("produces the calendar date in the machine timezone", () => {
+    expect(toLocalDateValue(new Date(2026, 0, 5, 23, 59))).toBe("2026-01-05");
   });
 });
