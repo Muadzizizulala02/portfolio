@@ -5,7 +5,7 @@ BACKUP_DIR="${BACKUP_DIR:-/backups}"
 INTERVAL_SECONDS="${BACKUP_INTERVAL_SECONDS:-86400}"
 RETRY_SECONDS="${BACKUP_RETRY_SECONDS:-300}"
 MAX_ATTEMPTS="${BACKUP_MAX_ATTEMPTS:-3}"
-RETENTION_DAYS=14
+RETENTION_COUNT=10
 STALE_PARTIAL_MINUTES=1440
 
 require_positive_integer() {
@@ -47,6 +47,14 @@ dump() {
   return 1
 }
 
+# Only timestamped (automatic) dumps count, so a hand-made one is never removed. Their names sort by date.
+prune() {
+  find "$BACKUP_DIR" -name 'portfolio-[0-9]*.dump' | sort -r | tail -n +"$((RETENTION_COUNT + 1))" |
+    while IFS= read -r old; do
+      rm -f "$old"
+    done
+}
+
 dump_with_retries() {
   attempt=1
   while ! dump; do
@@ -64,7 +72,7 @@ while true; do
   find "$BACKUP_DIR" -name 'portfolio-*.dump.partial' -mmin +"$STALE_PARTIAL_MINUTES" -delete
   # Prune only after a fresh dump exists, so an outage never ages out the last good backups.
   if dump_with_retries; then
-    find "$BACKUP_DIR" -name 'portfolio-*.dump' -mtime +"$RETENTION_DAYS" -delete
+    prune
   fi
   nap "$INTERVAL_SECONDS"
 done

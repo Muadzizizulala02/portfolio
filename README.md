@@ -97,7 +97,7 @@ Only one host is live at a time. The move is a data copy plus env changes.
 
 - **Keep the app port unpublished.** Only Caddy is exposed. Rate limiting trusts the `X-Forwarded-For` header as Caddy sets it, and publishing port 3000 would let anyone spoof it.
 - **Check Docker's IPv6 and userland proxy.** If Docker's userland proxy fronts IPv6 clients, they all reach Caddy from one address and share a single rate-limit bucket. Enable IPv6 properly and set `"userland-proxy": false` in `/etc/docker/daemon.json`, restart Docker, then confirm two different IPv6 clients are not throttled together.
-- **Backups live on the same host as the data.** The `backups` volume sits next to `pgdata`, so a dead disk takes both. The `backup` service writes a dump every 24 hours and keeps 14 days. Copy the dumps off-host, for example with `rclone sync` from the volume's path (`docker volume inspect <project>_backups`) to the R2 backups bucket.
+- **Backups live on the same host as the data.** The `backups` volume sits next to `pgdata`, so a dead disk takes both. The `backup` service writes a dump on start and then every 24 hours, and keeps the 10 newest of those (restarts count towards the 10; dumps you make under other names are never removed). Copy the dumps off-host, for example with `rclone sync` from the volume's path (`docker volume inspect <project>_backups`) to the R2 backups bucket.
 - To restore a dump: `docker compose exec -T db pg_restore -U portfolio -d portfolio --clean --if-exists --no-owner --no-acl < portfolio.dump`.
 
 ## Owner checklist
